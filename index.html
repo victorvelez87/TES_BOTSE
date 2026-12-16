@@ -229,6 +229,8 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .die-slot{width:52px;height:52px;border-radius:10px;border:1px solid var(--line2);background:#0b0e14;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .die-slot img{width:42px;height:42px;object-fit:contain}
 .die-slot .lv{position:absolute;top:1px;left:4px;font-size:9px;font-weight:800;color:#d9d3c4}
+/* hueco de combate añadido por la app (la raza da más dados que huecos tenía el mat) */
+.cell.combatdie.extra{border-style:dashed;border-color:#7a6a3a}
 .die-slot.fatigue{border-color:#8f8f96;background:rgba(180,180,190,.10)}
 .die-slot.over{border-color:#3a3a40;background:rgba(20,20,24,.85)}
 /* dado de fatiga ligera: plateado */
@@ -2475,19 +2477,21 @@ const MAT = (() => {
   }
 
   /** Celda del mat para un hueco «+1 Combat»: aloja el dado de combate entrenado en ese hueco */
-  function combatCellHtml(d, col) {
+  function combatCellHtml(d, col, extra) {
+    const xtra = extra ? ' extra' : '';
+    const note = extra ? ' · hueco añadido: la raza da este dado de Combate y el mat no lo reservaba' : '';
     if (!d) {
       return `<div class="cell token combat" title="Hueco de entrenamiento de la línea Combat (sin usar)">${tokenIcon('Combat')}<span class="bl">+1</span></div>`;
     }
     const st = combatState(d);
     const ready = st === 'available' && d.owned;
     if (!d.owned) {
-      return `<div class="cell die combatdie locked" data-combatdie="${d.id}"
-        title="${h(d.name)} ${d.id.replace('cx', '#')} · sin entrenar (coste ${B.trainCost(d.level)} XP)">
+      return `<div class="cell die combatdie locked${xtra}" data-combatdie="${d.id}"
+        title="${h(d.name)} ${d.id.replace('cx', '#')} · sin entrenar (coste ${B.trainCost(d.level)} XP)${note}">
         <span class="lv">${d.level}</span>${dieIconHtml(d)}<span class="lock">🔒</span><span class="cost">${B.trainCost(d.level)}</span>
       </div>`;
     }
-    return `<div class="cell die combatdie ${st} ${pick.has(d.id) ? 'picked' : ''} ${ready ? 'menu' : ''}"
+    return `<div class="cell die combatdie ${st}${xtra} ${pick.has(d.id) ? 'picked' : ''} ${ready ? 'menu' : ''}"
       data-combatdie="${d.id}" title="${h(d.name)} ${d.id.replace('cx', '#')} Lv.${d.level} · ${st === 'available' ? 'disponible: clic para lanzar, o usa el menú para agotarlo o llevarlo a un slot activo' : st === 'cooldown' ? 'en la pista de enfriamiento' : st === 'active' ? 'en un slot activo' : 'drenado'}">
       <span class="lv">${d.level}</span>
       ${dieIconHtml(d)}
@@ -2528,6 +2532,10 @@ const MAT = (() => {
         if (pc.kind === 'stat' && pc.upgrade && pc.stat === 'Combat') combatSlotDice.push(c);
       }
       let combatIdx = 0;
+      // Fila Combat: si la raza da más puntos de Combate que huecos «+1 Combat» tiene el mat,
+      // se añaden los huecos que falten para que TODOS los dados de combate tengan su casilla.
+      const extraCombat = isCombatRow ? Math.max(0, combatDiceOf().length - combatSlotDice.length) : 0;
+      let extraLeft = extraCombat;
       for (let c = 1; c <= 6; c++) {
         const parsed = B.parseCell(row[c]);
         const die = S.dice.find((d) => d.row === r && d.col === c);
@@ -2544,6 +2552,12 @@ const MAT = (() => {
         }
         else if (parsed.kind === 'stat') cells += `<div class="cell token ${B.STAT_COLOR[parsed.stat]}" title="${parsed.upgrade ? '+1 ' : ''}${B.STAT_ES[parsed.stat]}">${parsed.upgrade ? '+1<br>' + B.STAT_ES[parsed.stat] : B.STAT_ES[parsed.stat]}</div>`;
         else if (parsed.kind === 'label') cells += `<div class="cell label">${h(parsed.text)}</div>`;
+        else if (parsed.kind === 'empty' && extraLeft > 0) {
+          // hueco añadido por la app: la raza aporta un dado de Combate que el mat no reservaba
+          const d = combatDiceOf()[combatIdx];
+          combatIdx++; extraLeft--;
+          cells += combatCellHtml(d, c, true);
+        }
         else cells += `<div class="cell empty"></div>`;
       }
       const color = { Health: '#ef7d6b', Stamina: '#7fcb98', Magicka: '#7fa8ea', Combat: '#e4e4e4' }[tot];
