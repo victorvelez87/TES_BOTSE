@@ -139,6 +139,10 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .ability-list{display:flex;flex-direction:column;gap:8px}
 .ability{background:#0f1219;border:1px solid var(--line);border-radius:11px;padding:10px 12px}
 .ability .an{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+/* coste de tenacidad a la izquierda, nombre de la habilidad a la derecha */
+.ability .an.rev{justify-content:flex-start;gap:9px}
+.ability .an.rev .ten{flex:0 0 auto;order:0}
+.ability .an.rev b{order:1}
 .ability .an b{font-size:13.5px}
 .ability p{margin:4px 0 0;font-size:13px;color:#cfd3dd}
 .ten{font-size:11px;color:var(--gold2);border:1px solid #8a6d34;background:rgba(216,176,106,.1);border-radius:999px;padding:1px 8px;white-space:nowrap}
@@ -220,8 +224,18 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .cell.label{border-color:#8a6d34;background:rgba(216,176,106,.12);color:var(--gold2);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;cursor:default}
 .cell.sel{box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(216,176,106,.4);border-color:var(--gold)}
 
-.tracks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:14px}
-@media(max-width:980px){.tracks{grid-template-columns:1fr}}
+/* Pila vertical: slots activos como fila ajustada a su contenido y la pista de
+   enfriamiento debajo, ocupando todo el ancho para que los dados quepan en una fila. */
+.tracks{display:flex;flex-direction:column;gap:12px;margin-top:14px;align-items:stretch}
+.tracks .track.active-track{width:max-content;max-width:100%;align-self:flex-start}
+.tracks .track.active-track .slotsrow{flex-wrap:nowrap}
+.tracks .track.cooldown-track{width:100%}
+.tracks .track.cooldown-track .slotsrow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+@media(max-width:760px){
+  .tracks .track.active-track{width:100%;align-self:stretch}
+  .tracks .track.active-track .slotsrow,
+  .tracks .track.cooldown-track .slotsrow{flex-wrap:wrap;overflow-x:visible}
+}
 .track{background:#0f1219;border:1px solid var(--line);border-radius:12px;padding:11px}
 .track .thead{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
 .track .thead b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
@@ -322,6 +336,9 @@ img.sticon { width:14px; height:14px; vertical-align:-2px; }
 .statstrip .sc-v { font-size:20px; font-weight:800; line-height:1.1; margin:2px 0 4px; }
 .statstrip .sc-b { height:4px; border-radius:3px; background:#20242e; overflow:hidden; }
 .statstrip .sc-b div { height:100%; background:var(--gold2); }
+/* incremento sobre el valor de la raza: un solo distintivo, sin repetir inicio/objetivo */
+.statstrip .sc-up { margin-left:6px; font-size:11px; font-weight:800; color:#0e1014;
+  background:var(--gold2); border-radius:999px; padding:1px 6px; vertical-align:2px; }
 .statstrip .sc.health .sc-v { color:#ef7d6b; } .statstrip .sc.stamina .sc-v { color:#7fcb98; }
 .statstrip .sc.magicka .sc-v { color:#7fa8ea; } .statstrip .sc.combat .sc-v { color:#e4e4e4; }
 
@@ -1092,7 +1109,7 @@ const VIEWS = (() => {
   const typeIcon = (t) => (B.ITEM_TYPE_ICON[t] ? `<img class="typeicon" src="${B.iconUrl(B.ITEM_TYPE_ICON[t]) || ''}" alt="">` : '');
   function abilityBlock(a, isInnate) {
     return `<div class="ability ${isInnate ? 'innate' : ''}">
-      <div class="an"><b>${h(a.name || 'Habilidad innata')}</b>${a.cost ? `<span class="ten">${a.cost} tenacidad</span>` : ''}</div>
+      <div class="an rev">${a.cost ? `<span class="ten">${a.cost} tenacidad</span>` : '<span class="ten">—</span>'}<b>${h(a.name || 'Habilidad innata')}</b></div>
       <p>${a.text.replace(/\n/g, '<br>')}</p>
       ${a.upgrade ? `<p class="tiny" style="color:var(--gold2)">Mejora (Maestro): ${a.upgrade}</p>` : ''}
     </div>`;
@@ -1376,7 +1393,7 @@ const VIEWS = (() => {
           </div>
           ${a.innate ? `<div class="ability innate"><div class="an"><b>Innata</b></div><p>${a.innate.replace(/\n/g, '<br>')}</p></div>` : ''}
           <div class="ability-list" style="margin-top:8px">
-            ${a.abilities.map((x) => `<div class="ability"><div class="an"><b>${h(x.name)}</b><span class="ten">${x.cost} tenacidad</span></div>
+            ${a.abilities.map((x) => `<div class="ability"><div class="an rev"><span class="ten">${x.cost} tenacidad</span><b>${h(x.name)}</b></div>
               <p>${x.text.replace(/\n/g, '<br>')}</p>
               ${x.upgrade && x.upgrade !== '—' ? `<p class="tiny" style="color:var(--gold2)">Maestro: ${x.upgrade}</p>` : ''}</div>`).join('')}
           </div>
@@ -2866,7 +2883,7 @@ const MAT = (() => {
       ${S.classMode === 'novice' && ca.upgrade ? `<div class="ascensor"><div class="an"><b>Ascenso a Maestro</b></div><p>${B.richText(ca.upgrade).replace(/\n/g, '<br>')}</p></div>` : ''}
       <div class="ability-list" style="margin-top:8px">
         ${ca.abilities.map((a, i) => `<div class="ability">
-          <div class="an"><b>${h(a.name)}</b>${a.cost != null ? `<span class="ten">${a.cost} tenacidad</span>` : `<span class="ten">coste variable</span>`}</div>
+          <div class="an rev"><span class="ten">${a.cost != null ? `${a.cost} tenacidad` : 'coste variable'}</span><b>${h(a.name)}</b></div>
           <p>${a.text}</p>
           <div class="row" style="margin-top:6px">
             <button class="btn sm" data-useability="${i}" ${a.cost == null || S.tenacity >= a.cost ? '' : 'disabled'}>${a.cost != null ? `Usar (gasta ${a.cost})` : 'Usar (coste = nivel del dado)'}</button>
@@ -2950,7 +2967,7 @@ const MAT = (() => {
           <div class="matboard">
             <div class="mb-head">
               <div>
-                <div class="tagline">Salud ${S.hp}/${stats().health}${S.bonusHp ? ` (+${S.bonusHp})` : ''}<span class="tiny muted"> · inicio ${paramRange().Health.init} → objetivo ${paramRange().Health.max}</span></div>
+                <div class="tagline">Salud ${S.hp}/${stats().health}${S.bonusHp ? ` +${S.bonusHp} extra` : ''}<span class="tiny muted" title="Salud de la raza y salud máxima que permite la build"> · raza ${paramRange().Health.init} · objetivo ${paramRange().Health.max}</span></div>
                 <div class="hpbar">${hpBarHtml()}</div>
                 <div class="row" style="margin-top:6px">
                   <button class="btn sm" data-hp="-1">−1</button>
@@ -2986,14 +3003,19 @@ const MAT = (() => {
                 const pct = R.max > R.init ? Math.round(((R.now - R.init) / (R.max - R.init)) * 100) : 100;
                 return `<div class="sc ${B.STAT_COLOR[st]}">
                   <div class="sc-h">${tokenIcon(st)}<span>${h(B.STAT_ES[st])}</span></div>
-                  <div class="sc-v">${R.now}<span class="tiny muted"> / ${R.max}</span></div>
+                  <div class="sc-v">${R.now}<span class="tiny muted"> / ${R.max}</span>${R.now > R.init ? `<span class="sc-up" title="Tokens +1 ${h(B.STAT_ES[st])} entrenados sobre la raza">+${R.now - R.init}</span>` : ''}</div>
                   <div class="sc-b"><div style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>
-                  <div class="tiny muted">inicio ${R.init} · objetivo ${R.max}</div>
+                  <div class="tiny muted">raza ${R.init} · objetivo ${R.max}</div>
                 </div>`;
               }).join(''))(paramRange())}
             </div>
             <div class="matrows">${renderMatGrid()}</div>
             ${dmgCalcHtml()}
+            <div class="panel" style="margin-top:14px">
+              <h3>Descripción de los dados seleccionados</h3>
+              <div id="dieInfo">${dieInfoHtml()}</div>
+            </div>
+
             <div class="rollbar">
               <span class="small muted">${pick.size ? 'Dados marcados para lanzar' : 'Pulsa los dados del mat para marcarlos'}</span>
               <div class="row" style="gap:6px">
@@ -3005,12 +3027,12 @@ const MAT = (() => {
             </div>
 
             <div class="tracks">
-              <div class="track">
+              <div class="track active-track">
                 <div class="thead"><b>Slots activos (${S.active.length}/4)</b>
                   <span class="tiny muted">máx. 4 dados</span></div>
                 <div class="slotsrow">${activeHtml()}</div>
               </div>
-              <div class="track">
+              <div class="track cooldown-track">
                 <div class="thead"><b>Pista de enfriamiento (${S.cooldown.length}/13)</b>
                   ${S.cooldown.length >= 13 ? '<span class="track-full">llena</span>' : '<span class="tiny muted">Recuperación: ' + S.cooldownStat + '</span>'}</div>
                 <div class="slotsrow">${cooldownHtml()}</div>
@@ -3042,11 +3064,6 @@ const MAT = (() => {
                 <button class="btn sm" data-cdstat="1">+</button>
               </div>
             </div>
-          </div>
-
-          <div class="panel" style="margin-top:14px">
-            <h3>Descripción de los dados seleccionados</h3>
-            <div id="dieInfo">${dieInfoHtml()}</div>
           </div>
 
           ${rollPanelHtml()}
