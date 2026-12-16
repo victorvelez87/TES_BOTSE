@@ -3036,7 +3036,7 @@ const MAT = (() => {
           ${p ? `<div class="ph" style="width:56px;height:56px;border-radius:12px;background:url('${p}') center top/cover;border:1px solid var(--line2)"></div>` : ''}
           <div>
             <h2 style="margin:0">${h(S.name)}</h2>
-            ${(() => { const bb = (B.D.characters || []).find((x) => x.id === S.buildId); return bb ? targetChipHtml(bb, true) : ''; })()}
+            ${(() => { const bb = (B.D.characters || []).find((x) => x.id === S.buildId); return bb && VIEWS.targetChipHtml ? VIEWS.targetChipHtml(bb, true) : ''; })()}
             <p class="muted small" style="margin:0">${h(race ? race.name : '')} · ${h(cls ? cls.name : '')} · ${h(S.classMode === 'master' ? 'Maestro' : 'Novato')}</p>
           </div>
         </div>
@@ -3586,7 +3586,7 @@ function setTab(tab) {
 function renderTab() {
   switch (CURRENT_TAB) {
     case 'builds': VIEWS.renderBuilds(); break;
-    case 'mat': MAT.render(); break;
+    case 'mat': try { MAT.render(); } catch (err) { console.error(err); document.getElementById('view').innerHTML = '<div class="panel"><h3>La mesa ha fallado al dibujarse</h3><p class="small muted">' + BOTSE.esc(err && err.message || err) + '</p><p class="small">Recarga la página; si persiste, pulsa «Reiniciar partida» en la pestaña Builds.</p></div>'; } break;
     case 'city': CITY.render(); break;
     case 'classes': VIEWS.renderClasses(); break;
     case 'races': VIEWS.renderRaces(); break;
