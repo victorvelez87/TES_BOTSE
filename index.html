@@ -251,11 +251,12 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .fatigadie .fdie{width:38px;height:38px;border-radius:8px;display:block;
   background:radial-gradient(circle at 32% 28%,#f2f3f6,#c3c6cd 45%,#8d9099 100%);
   border:1px solid #6f737c;box-shadow:inset 0 -3px 5px rgba(0,0,0,.35),0 2px 5px rgba(0,0,0,.45)}
-.fatigadie .fdie::after{content:'';display:block;width:16px;height:16px;margin:10px auto;border-radius:50%;background:rgba(60,63,70,.55);box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+/* dado gris piedra: sin círculo central, sólo el relieve del dado */
+.fatigadie .fdie::after{content:none}
 /* extenuación / sobre-fatiga: dado negro */
 .die-slot.over .fdie{background:radial-gradient(circle at 32% 28%,#4a4a52,#22222a 45%,#0a0a0d 100%);
   border-color:#000;box-shadow:inset 0 -3px 6px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.05),0 2px 6px rgba(0,0,0,.6)}
-.die-slot.over .fdie::after{background:rgba(190,190,200,.35)}
+/* dado negro basalto: sin círculo central */
 .die-slot.status{border-color:#3a4f7a;background:rgba(111,143,208,.14)}
 .die-slot.empty{border-style:dashed;opacity:.35;cursor:default}
 .die-slot .x{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;background:var(--ember);color:#fff;font-size:11px;line-height:15px;text-align:center;display:none}
@@ -1062,7 +1063,7 @@ const VIEWS = (() => {
   }
 
   // dados de Combate (Lv.1) reutilizados por el mat y el modal
-  const combatDice = [B.findSkill('Combat Offensive', 1), B.findSkill('Combat Defensive', 1)].filter(Boolean);
+  const combatDice = [B.findSkill('Combat Offensive', 1) || B.findSkill('Combat Defensive', 1)].filter(Boolean);
 
   function slotHtml(v, rowIdx, colIdx) {
     const c = B.parseCell(v);
@@ -1118,8 +1119,13 @@ const VIEWS = (() => {
   const TYPE_ICON = { 'Instant': '/icons/instant.svg', 'Active Slot': '/icons/active-slot.svg', 'Drained': '/icons/drained.svg', 'Status Effect': '/icons/status-effect.svg' };
   const typeBadgeIcon = (t) => (TYPE_ICON[t] ? `<img class="badgeicon" src="${B.iconUrl(TYPE_ICON[t]) || ''}" alt="">` : '');
   // Caras de los dados de Combate (Lv.1): 1 sin efecto, 4 de 1 daño, 1 de 2 daños.
-  function combatFacesHtml(mode) {
-    const sk = B.findSkill(mode === 'def' ? 'Combat Defensive' : 'Combat Offensive', 1);
+  // El dado es el mismo sirva para atacar o para defender: no se separan en «offensive»
+  // y «defensive»; la decisión (agotarlo para hacer daño o llevarlo a un slot activo
+  // para prevenir daño) se toma al lanzarlo.
+  const COMBAT_SKILL = 'Combat Offensive';   // fila de referencia de la línea Combat (mismas caras)
+  function combatSkill() { return B.findSkill(COMBAT_SKILL, 1) || B.findSkill('Combat Defensive', 1); }
+  function combatFacesHtml(/* mode: se conserva por compatibilidad, ya no distingue */) {
+    const sk = combatSkill();
     const faces = sk && sk.faces && sk.faces.length ? sk.faces : [
       { icon: '/icons/skills/combat/combat-icon-1.png', sides: 4 },
       { icon: '/icons/skills/combat/combat-icon-2.png', sides: 1 },
@@ -1136,14 +1142,9 @@ const VIEWS = (() => {
   function combatDiceDescHtml() {
     return `<div class="combatdesc">
       <div class="cd-row">
-        <div class="cd-h"><img class="badgeicon" src="${B.iconUrl('/icons/instant.svg') || ''}" alt="">Si se agotan para hacer daño</div>
-        <p class="small">Se lanzan en cualquier forma salvo Magia y se agotan para atacar: <b>1 cara sin efecto · 4 caras 1 daño · 1 cara 2 daños</b>.</p>
-        ${combatFacesHtml('off')}
-      </div>
-      <div class="cd-row">
-        <div class="cd-h"><img class="badgeicon" src="${B.iconUrl('/icons/active-slot.svg') || ''}" alt="">Si se llevan a un slot activo, previenen daño</div>
-        <p class="small">Colocados en un slot activo, se pueden agotar cuando recibes daño para prevenirlo: <b>1 cara sin efecto · 4 caras 1 daño · 1 cara 2 daños</b>.</p>
-        ${combatFacesHtml('def')}
+        <div class="cd-h"><img class="badgeicon" src="${B.iconUrl('/icons/instant.svg') || ''}" alt="">Un solo dado de Combate, dos usos</div>
+        <p class="small">Se lanzan en cualquier forma de combate salvo Magia. Con el resultado ya obtenido decides qué hacer con el dado: <b>agotarlo para hacer daño</b> o <b>llevarlo a un slot activo</b> para usar ese mismo valor como prevención cuando recibas daño. Caras: <b>1 sin efecto · 4 de 1 daño · 1 de 2 daños</b>.</p>
+        ${combatFacesHtml()}
       </div>
     </div>`;
   }
@@ -1329,8 +1330,7 @@ const VIEWS = (() => {
 
   function showDiceModal(sk, kind) {
     if (kind === 'combat') {
-      const off = B.findSkill('Combat Offensive', 1);
-      const def = B.findSkill('Combat Defensive', 1);
+      const off = combatSkill();
       const wrap = document.createElement('div');
       wrap.className = 'picker';
       wrap.innerHTML = `<div class="picker-in">
@@ -1340,7 +1340,6 @@ const VIEWS = (() => {
           <p class="muted small" style="margin:0 0 6px">Los dados de Combate no son un atributo: son los dados de la línea de habilidad <b>Combat</b>. Cada hueco «+1 Combate» del mat entrena un dado más (Lv.1 = 1 XP · Lv.2 = 2 XP · Lv.3 = 4 XP · Lv.4 = 6 XP). La línea Combat no se puede desentrenar, pero sus dados sí pueden desentrenarse en la Fase de Recompensa.</p>
           ${combatDiceDescHtml()}
           ${off ? diceDetailHtml(off) : ''}
-          ${def ? diceDetailHtml(def) : ''}
         </div>
       </div>`;
       document.body.appendChild(wrap);
@@ -1810,7 +1809,7 @@ const MAT = (() => {
   }
 
   /* ===================== CREACIÓN DE SESIÓN ===================== */
-  const SESSION_VERSION = 8;
+  const SESSION_VERSION = 9;
   function migrate(sess) {
     if (!sess) return null;
     if (sess.v === SESSION_VERSION) return sess;
@@ -1840,7 +1839,7 @@ const MAT = (() => {
     // no se puede desentrenar). Los huecos «+1 Combat» del mat se reservan como objetivo.
     const combatCount = Math.max(combatPlan, raceCombat, 1);
     const combatDice = Array.from({ length: combatCount }, (_, i) => ({
-      id: `cx${i + 1}`, name: i % 2 === 0 ? 'Combat Offensive' : 'Combat Defensive', kind: 'combat',
+      id: `cx${i + 1}`, name: 'Combat Offensive', kind: 'combat',
       owned: i < raceCombat,            // los de la raza empiezan entrenados
       level: 1,
       target: combatPlan <= 0 ? 1 : Math.min(4, 1 + Math.floor((i * 4) / combatPlan)),
@@ -1858,9 +1857,11 @@ const MAT = (() => {
       tenacity: b.tenacity != null ? Math.min(b.tenacity, B.TENACITY_MAX) : 0,
       // Capacidad de recuperación inicial = la de la clase (ficha de la build); la de la
       // raza queda como referencia. El mat dibuja 13 huecos y la clavija en esta ranura.
-      cooldownStat: Math.max(st.cooldown || 0, b.cooldown != null ? b.cooldown : 0),
-      cooldownStart: Math.max(st.cooldown || 0, b.cooldown != null ? b.cooldown : 0),
+      // La recuperación inicial es directamente la de la raza de la build.
+      cooldownStat: st.cooldown || 0,
+      cooldownStart: st.cooldown || 0,
       cooldownRace: st.cooldown,
+      cooldownStatMax: Math.max(st.cooldown || 0, b.cooldown || 0) || 10,
       battleForm: b.battleForm && B.FORMS.includes(b.battleForm) ? b.battleForm : (lines.includes('Destruction Staff') || lines.includes('Daedric Summoning') ? 'Magic' : 'Light Weapon'),
       classMode: 'novice',   // la pestaña de clase siempre empieza en Novato
       dice,
@@ -2353,12 +2354,13 @@ const MAT = (() => {
       const face = fp[Math.floor(Math.random() * fp.length)];
       return { die: d, face, prob: 1 / fp.length };
     });
-    // 2) agotamiento directo: lo que no queda en un slot activo, va a la pista de enfriamiento
+    // 2) agotamiento directo: lo que no queda en un slot activo ni drena, va a la pista de enfriamiento
     let autoExhausted = 0;
     results.forEach((r) => {
       const type = (r.face && r.face.ability && r.face.ability.type) || '';
       const toActiveSlot = /active\s*slot/i.test(type);
-      r.exhausted = !toActiveSlot;
+      const isDrain = /drained/i.test(type);
+      r.exhausted = !toActiveSlot && !isDrain;
       const d = r.die;
       if (r.exhausted) {
         if (S.cooldown.length < DICE_MAX && !dieInCooldown(d.id) && !dieInActive(d.id)) {
@@ -2428,7 +2430,7 @@ const MAT = (() => {
     // empieza la partida es la de la clase, como dice el reglamento (pág. 23/61).
     const cdInit = (race && race.cooldown) || 0;
     const cdMax = Math.max(cdInit, (b && b.cooldown) || 0);
-    out.Cooldown = { init: cdInit, max: cdMax, now: S.cooldownStat, start: S.cooldownStart != null ? S.cooldownStart : cdMax };
+    out.Cooldown = { init: cdInit, max: cdMax, now: S.cooldownStat, start: S.cooldownStat };
     return out;
   }
 
@@ -2605,8 +2607,8 @@ const MAT = (() => {
   /* ---------- entrenamiento ---------- */
 
   /* ---------- descripción de los dados de Combate ---------- */
-  function combatFacesHtml(defensive) {
-    const sk = B.findSkill(defensive ? 'Combat Defensive' : 'Combat Offensive', 1);
+  function combatFacesHtml(/* un solo dado para atacar o defender */) {
+    const sk = combatSkill();
     const faces = (sk && sk.faces && sk.faces.length) ? sk.faces : [
       { icon: '/icons/skills/combat/combat-icon-1.png', sides: 4 },
       { icon: '/icons/skills/combat/combat-icon-2.png', sides: 1 },
@@ -2623,14 +2625,9 @@ const MAT = (() => {
   function combatDescHtml() {
     return `<div class="combatdesc">
       <div class="cd-row">
-        <div class="cd-h"><img class="badgeicon" src="${B.iconUrl('/icons/instant.svg') || ''}" alt="">Si se agotan para hacer daño</div>
+        <div class="cd-h"><img class="badgeicon" src="${B.iconUrl('/icons/instant.svg') || ''}" alt="">Un dado, dos usos: agotarlo para daño o llevarlo a un slot activo</div>
         <p class="tiny muted" style="margin:2px 0 4px"><b>1 cara sin efecto · 4 caras 1 daño · 1 cara 2 daños</b></p>
-        ${combatFacesHtml(false)}
-      </div>
-      <div class="cd-row">
-        <div class="cd-h"><img class="badgeicon" src="${B.iconUrl('/icons/active-slot.svg') || ''}" alt="">Si se llevan a un slot activo, previenen daño</div>
-        <p class="tiny muted" style="margin:2px 0 4px"><b>1 cara sin efecto · 4 caras 1 daño · 1 cara 2 daños</b></p>
-        ${combatFacesHtml(true)}
+        ${combatFacesHtml()}
       </div>
     </div>`;
   }
@@ -2743,11 +2740,13 @@ const MAT = (() => {
       per[key].n++;
     });
     const totalSides = lr ? lr.results.reduce((n, r) => n + (r.face ? 1 / r.prob : 0), 0) : 0;
+    // dados de combate con cara de daño esperando decisión: agotar (daño) o slot activo (defensa)
+    const combatPending = (lr ? lr.results : []).filter((r) => r.die.kind === 'combat' && r.face && r.exhausted === false && !dieInActive(r.die.id) && !dieInCooldown(r.die.id) && !r.die.drained);
     return `<div class="panel">
       <div class="row" style="justify-content:space-between;align-items:flex-start">
         <div>
           <h3 style="margin:0">Lanzar dados</h3>
-          <p class="small muted" style="margin:2px 0 0">Elige varios dados entrenados y disponibles (clic en el mat o abajo) y lánzalos a la vez. Solo se pueden lanzar dados sin símbolo de forma o de tu forma actual: <b>${h(B.FORM_ES[S.battleForm] || S.battleForm)}</b>${S.battleForm === 'Magic' ? ' (los dados de Combate no valen en forma mágica)' : ''}. Lo que no quede en un slot activo se agota automáticamente.</p>
+          <p class="small muted" style="margin:2px 0 0">Elige varios dados entrenados y disponibles (clic en el mat o abajo) y lánzalos a la vez. Solo se pueden lanzar dados sin símbolo de forma o de tu forma actual: <b>${h(B.FORM_ES[S.battleForm] || S.battleForm)}</b>${S.battleForm === 'Magic' ? ' (los dados de Combate no valen en forma mágica)' : ''}. Lo que no quede en un slot activo se agota automáticamente; los dados de Combate eligen al lanzarse: agotarlos para daño o llevarlos a un slot activo.</p>
           ${rollBlockedHtml()}
         </div>
         <div class="row" style="gap:8px">
@@ -2756,6 +2755,12 @@ const MAT = (() => {
           <button class="btn primary" data-roll ${pick.size ? '' : 'disabled'}>🎲 Lanzar dados</button>
         </div>
       </div>
+      ${combatPending.length ? `<div class="row" style="gap:8px;margin-top:10px;padding:8px 10px;border:1px solid #3a4a5a;border-radius:10px;background:rgba(80,120,160,.08)">
+        <span class="small" style="color:#a9c6e0">Dados de Combate esperando decisión:</span>
+        ${combatPending.map((r) => `<span class="chip" style="border-color:#3f5b78;color:#bcd6ee">${h(dieLabel(r.die))}</span>
+          <button class="btn sm" data-cxexhaust="${r.die.id}" title="Agotar para aplicar su valor como daño">Agotar (daño)</button>
+          <button class="btn sm" data-cxactive="${r.die.id}" title="Llevar a un slot activo para aplicar su valor como defensa">Slot activo (defensa)</button>`).join('')}
+      </div>` : ''}
       <div class="dicegrid" style="margin-top:10px">
         ${avail.length ? avail.map((d) => `<button class="pickdie ${pick.has(d.id) ? 'on' : ''}" data-pick="${d.id}" title="Lv.${d.level} ${h(d.name)}">
           <div class="tdie">${dieIconHtml(d)}<span class="lv">${d.level}</span></div>
@@ -2771,12 +2776,18 @@ const MAT = (() => {
             const p = r.face ? Math.round(r.prob * 1000) / 10 : 0;
             const same = r.face ? ((sk && sk.faces) || []).filter((f) => B.cleanText(f.ability && f.ability.description) === B.cleanText(r.face.ability && r.face.ability.description)).reduce((n, f) => n + (f.sides || 0), 0) : 0;
             const pEff = Math.round((same / 6) * 1000) / 10;
+            const ftype = (r.face && r.face.ability && r.face.ability.type) || '';
+            const isDrain = /drained/i.test(ftype);
             return `<div class="rollcard">
               <div class="rh"><div class="tdie">${img ? `<img src="${img}" alt="">` : ''}<span class="lv">${r.die.level}</span></div>
                 <div><b>${h(r.die.name)}</b><div class="tiny muted">${h(sk ? sk.line : '')} · ${r.face ? (r.face.sides + '/6 caras') : 'sin caras'}</div></div>
                 <span class="chip" title="Probabilidad de esta cara">${p}%</span>
                 <span class="chip gold" title="Probabilidad total de este efecto en el dado">${pEff}% efecto</span>
-                ${r.exhausted ? `<span class="chip" style="border-color:#6a5a3a;color:#e2c79a" title="Sin etiqueta Active Slot: el dado se ha agotado">⤓ agotado</span>` : `<span class="chip" style="border-color:#3f6b4a;color:#9fe0b4" title="Queda en un slot activo">◆ activo</span>`}</div>
+                </div>
+              ${isDrain ? `<div class="row" style="gap:6px;margin-top:8px">
+                <button class="btn sm" data-drain="${r.die.id}" title="Drenar: el dado queda bloqueado hasta el final de la batalla">Drenar</button>
+                <span class="tiny" style="color:#c98a8a">El dado queda drenado hasta el final de la batalla</span>
+              </div>` : ''}
               <p>${r.face && r.face.ability && r.face.ability.type ? `<span class="badge-type t-${r.face.ability.type === 'Active Slot' ? 'active' : r.face.ability.type === 'Drained' ? 'drained' : r.face.ability.type === 'Cooldown Track' ? 'instant' : 'instant'}">${h(r.face.ability.type)}</span> ` : ''}${h(B.cleanText(r.face && r.face.ability && r.face.ability.description)) || '<span class="muted">Sin efecto</span>'}</p>
             </div>`;
           }).join('')}
@@ -3058,7 +3069,7 @@ const MAT = (() => {
                 <button class="btn sm ghost" data-xp="-1">−1 XP</button>
               </div>
               <div class="row" style="gap:8px">
-                <span class="tiny muted">Enfriamiento (raza ${paramRange().Cooldown.init} · clase ${paramRange().Cooldown.start} · objetivo ${paramRange().Cooldown.max})</span>
+                <span class="tiny muted">Enfriamiento (raza ${paramRange().Cooldown.init} · objetivo ${paramRange().Cooldown.max})</span>
                 <button class="btn sm" data-cdstat="-1">−</button>
                 <b>${S.cooldownStat}</b>
                 <button class="btn sm" data-cdstat="1">+</button>
@@ -3086,6 +3097,7 @@ const MAT = (() => {
 
   function wire() {
     const v = el('view');
+    v.querySelectorAll('[data-drain]').forEach((n) => n.addEventListener('click', () => drainDie(n.dataset.drain)));
     v.querySelectorAll('[data-cxexhaust]').forEach((n) => n.addEventListener('click', (e) => {
       e.stopPropagation(); exhaustDie(n.dataset.cxexhaust);
     }));
@@ -3147,7 +3159,7 @@ const MAT = (() => {
     v.querySelectorAll('[data-fatigue]').forEach((n) => n.addEventListener('click', () => addFatigue(n.dataset.fatigue)));
     v.querySelector('#statusSel')?.addEventListener('change', (e) => { if (e.target.value) { addStatus(e.target.value); } });
     v.querySelectorAll('[data-xp]').forEach((n) => n.addEventListener('click', () => { S.xp = Math.max(0, S.xp + +n.dataset.xp); persist(); render(); }));
-    v.querySelectorAll('[data-cdstat]').forEach((n) => n.addEventListener('click', () => { S.cooldownStat = Math.max(0, Math.min(10, S.cooldownStat + +n.dataset.cdstat)); persist(); render(); }));
+    v.querySelectorAll('[data-cdstat]').forEach((n) => n.addEventListener('click', () => { S.cooldownStat = Math.max(0, Math.min(S.cooldownStatMax || 10, S.cooldownStat + +n.dataset.cdstat)); persist(); render(); }));
     v.querySelectorAll('[data-act]').forEach((n) => n.addEventListener('click', () => {
       const selDie = sel ? S.dice.find((d) => d.row === sel.row && d.col === sel.col) : null;
       if (!selDie) return;
