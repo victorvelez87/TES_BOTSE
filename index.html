@@ -520,7 +520,9 @@ mark{background:#4a3a12;color:#ffd98a;border-radius:3px;padding:0 2px}
 /* avisos flotantes de la vista de objetos */
 body > .toast{position:fixed;left:50%;bottom:24px;z-index:9999}
 </style>
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#1c1c20">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 </head>
@@ -1761,6 +1763,10 @@ const MAT = (() => {
   let pick = new Set(); // ids de dados marcados para lanzar
 
   const allSessions = () => B.store.load();
+  // permite al gestor de campañas fijar la sesión activa tras importar/restaurar
+  window.__botseSetSession = (obj) => { S = obj || null; persist(); };
+  window.__botseGetSession = () => S;
+
   function persist() {
     if (!S) return;
     const all = allSessions();
@@ -3094,6 +3100,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const b = e.target.closest('button');
     if (b) setTab(b.dataset.view);
   });
+  // sesión pendiente de una campaña cargada/importada: se aplica antes de pintar
+  try {
+    const pend = localStorage.getItem('__botse_pending_session');
+    if (pend) {
+      localStorage.removeItem('__botse_pending_session');
+      if (typeof window.__botseSetSession === 'function') window.__botseSetSession(JSON.parse(pend));
+    }
+  } catch (e) { console.warn('No se pudo restaurar la sesión de la campaña', e); }
   renderTab();
 });
 </script>
@@ -3154,11 +3168,19 @@ document.addEventListener('DOMContentLoaded', () => {
       const k = localStorage.key(i);
       if (k !== STORAGE_KEY) lsSnapshot[k] = localStorage.getItem(k);
     }
+    // la sesión activa vive en la clausura de MAT: se pide por su API pública
+    let session = null;
+    try {
+      const mesa = (typeof MAT !== 'undefined' && MAT) ? MAT : window.MAT;
+      if (mesa && mesa.session) session = JSON.parse(JSON.stringify(mesa.session));
+    } catch (e) { session = null; }
     const globalState = window.state || window.appState || window.gameState || null;
     return {
       ls: lsSnapshot,
+      session,
       globalState: globalState ? JSON.parse(JSON.stringify(globalState)) : null,
-      timestamp: new Date().toLocaleString()
+      timestamp: new Date().toLocaleString(),
+      ts: Date.now()
     };
   }
 
@@ -3175,6 +3197,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (snapshot.globalState) {
       if (window.state) Object.assign(window.state, snapshot.globalState);
       if (window.appState) Object.assign(window.appState, snapshot.globalState);
+    }
+    // la sesión activa de la mesa (no vive en localStorage directamente)
+    if (snapshot.session) {
+      try { localStorage.setItem('__botse_pending_session', JSON.stringify(snapshot.session)); } catch (e) {}
+    } else {
+      try { localStorage.removeItem('__botse_pending_session'); } catch (e) {}
     }
     location.reload();
   }
@@ -3208,7 +3236,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <div style="background:#24211c;border:1px solid #383127;padding:7px 9px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
         <div style="overflow:hidden;">
           <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${name}</div>
-          <div style="font-size:10px;color:#8c8273;">${slots[name].timestamp}</div>
+          <div style="font-size:10px;color:#8c8273;">${slots[name].timestamp}${slots[name].session ? ' · sesión guardada' : ''}</div>
         </div>
         <div style="display:flex;gap:4px;">
           <button onclick="window.__botseLoadSlot('${name.replace(/'/g, "\\'")}')" style="background:#3a5a40;color:#fff;border:none;padding:4px 7px;border-radius:4px;font-size:11px;cursor:pointer;">Cargar</button>
