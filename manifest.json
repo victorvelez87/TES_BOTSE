@@ -1,1 +1,9 @@
-{"probe":1}
+{
+  "name": "BOTSE · Builds y Mesa",
+  "short_name": "BOTSE Mesa",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#121214",
+  "theme_color": "#1c1c20",
+  "orientation": "any"
+}
