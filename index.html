@@ -224,7 +224,7 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 }
 .cell:hover{border-color:var(--gold)}
 .cell.die{border-style:solid}
-.cell.die img{width:42px;height:42px;object-fit:contain}
+.cell.die img{width:46px;height:46px;object-fit:contain;image-rendering:-webkit-optimize-contrast;image-rendering:auto}
 .cell.die .lv{position:absolute;top:1px;left:4px;font-size:9px;font-weight:800;color:#d9d3c4}
 .cell.die.exhausted{opacity:.32;filter:grayscale(.7)}
 .cell.die.exhausted::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 46%,rgba(240,120,100,.55) 47%,rgba(240,120,100,.55) 53%,transparent 54%)}
@@ -251,7 +251,7 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .track .thead b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .track .slotsrow{display:flex;gap:7px;flex-wrap:wrap;min-height:56px;align-items:flex-start}
 .die-slot{width:52px;height:52px;border-radius:10px;border:1px solid var(--line2);background:#0b0e14;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.die-slot img{position:absolute;inset:0;margin:auto;width:42px;height:42px;object-fit:contain}
+.die-slot img{position:absolute;inset:0;margin:auto;width:46px;height:46px;object-fit:contain;image-rendering:-webkit-optimize-contrast;image-rendering:auto}
 .die-slot .lv{position:absolute;top:1px;left:4px;font-size:9px;font-weight:800;color:#d9d3c4}
 /* hueco de combate añadido por la app (la raza da más dados que huecos tenía el mat) */
 .cell.combatdie.extra{border-style:dashed;border-color:#7a6a3a}
@@ -472,7 +472,7 @@ svg.sticon.chipst { width:13px; height:13px; flex:0 0 13px; margin-right:4px; ve
   position:absolute;bottom:1px;left:50%;transform:translateX(-50%);
   display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .12s;
 }
-.cell.die>img{position:absolute;top:1px;left:50%;transform:translateX(-50%);width:36px;height:36px;object-fit:contain}
+.cell.die>img{position:absolute;top:1px;left:50%;transform:translateX(-50%);width:40px;height:40px;object-fit:contain}
 .cell.die>img:not([src]){top:2px}
 .cell.die:hover .cmenu,.cell.die:focus-within .cmenu{opacity:1;pointer-events:auto}
 .cbtn{
@@ -594,10 +594,9 @@ body > .toast{position:fixed;left:50%;bottom:24px;z-index:9999}
   border-color:transparent !important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.28), inset 0 -5px 10px rgba(0,0,0,.28);
 }
-/* icono negro en fondo claro / blanco en fondo oscuro, conservando los detalles
-   internos (números de daño, valores): escala de grises, invertida en fondos claros */
-.ldie img{ filter:grayscale(1) invert(1) brightness(.82) contrast(1.6) !important; }
-.ldie.ldark img{ filter:grayscale(1) brightness(1.35) contrast(1.25) drop-shadow(0 1px 1px rgba(0,0,0,.55)) !important; }
+/* Assets originales sin recolorear ni convertir; el tamaño se controla por contenedor. */
+.ldie img, .tdie img, .die-slot img{ filter:none !important; image-rendering:-webkit-optimize-contrast; image-rendering:auto; }
+
 .ldie .lv, .ldie .lvl{ color:var(--di) !important; background:transparent !important; text-shadow:none; }
 .ldie .tinyname, .ldie .tiny{ color:var(--di) !important; }
 .ldie .plus{ color:var(--di) !important; opacity:.9; }
@@ -665,6 +664,8 @@ const BOTSE = (() => {
   const ICON = M.icons || {};
   const iconUrl = (p) => {
     if (!p) return null;
+    if (p.startsWith('/icons/')) return '.' + p;
+    if (p.startsWith('icons/')) return './' + p;
     const b = ICON[p];
     if (!b) return null;
     return (p.endsWith('.svg') ? 'data:image/svg+xml;base64,' : 'data:image/png;base64,') + b;
@@ -2148,7 +2149,7 @@ const MAT = (() => {
   }
   function activeFaceIcon(dieId) {
     const result = S.lastRoll && (S.lastRoll.results || []).find((r) => r.die && r.die.id === dieId);
-    return result && result.face && result.face.icon ? B.iconUrl(result.face.icon) : null;
+    return result && result.face && result.face.icon ? result.face.icon : null;
   }
   function toActive(dieId) {
     const d = dieById(dieId);
@@ -2671,9 +2672,15 @@ const MAT = (() => {
     return B.linesByName[first] ? first : (first || 'Combat');
   }
 
+  function combatFaceHtml(icon) {
+    const face = B.iconUrl(icon);
+    return face ? `<img src="${face}" alt="">` : '';
+  }
   function dieIconHtml(d, cls) {
     const sk = B.findSkill(d.name, d.level);
-    const face = sk && sk.faces && sk.faces[0] ? B.iconUrl(sk.faces[0].icon) : null;
+    const icon = sk && sk.faces && sk.faces[0] ? sk.faces[0].icon : null;
+    if (d.kind === 'combat' && icon) return combatFaceHtml(icon);
+    const face = icon ? B.iconUrl(icon) : null;
     if (face) return `<img src="${face}" alt="">`;
     return `<span class="tinyname">${h(d.kind === 'combat' ? 'Combat' : d.name)}</span>`;
   }
@@ -3020,14 +3027,14 @@ const MAT = (() => {
         <div class="rollres">
           ${lr.results.map((r) => {
             const sk = B.findSkill(r.die.name, r.die.level);
-            const img = r.face ? B.iconUrl(r.face.icon) : null;
+            const faceHtml = r.face ? (r.die.kind === 'combat' ? combatFaceHtml(r.face.icon) : (B.iconUrl(r.face.icon) ? `<img src="${B.iconUrl(r.face.icon)}" alt="">` : '')) : '';
             const p = r.face ? Math.round(r.prob * 1000) / 10 : 0;
             const same = r.face ? ((sk && sk.faces) || []).filter((f) => B.cleanText(f.ability && f.ability.description) === B.cleanText(r.face.ability && r.face.ability.description)).reduce((n, f) => n + (f.sides || 0), 0) : 0;
             const pEff = Math.round((same / 6) * 1000) / 10;
             const ftype = (r.face && r.face.ability && r.face.ability.type) || '';
             const isDrain = /drained/i.test(ftype);
             return `<div class="rollcard">
-              <div class="rh"><div class="tdie ${B.dieSkin(B.dieLine(r.die.name, r.die.level)).cls}" style="${B.dieSkin(B.dieLine(r.die.name, r.die.level)).style}">${img ? `<img src="${img}" alt="">` : ''}<span class="lv">${r.die.level}</span></div>
+              <div class="rh"><div class="tdie ${B.dieSkin(B.dieLine(r.die.name, r.die.level)).cls}" style="${B.dieSkin(B.dieLine(r.die.name, r.die.level)).style}">${faceHtml}<span class="lv">${r.die.level}</span></div>
                 <div><b>${h(r.die.name)}</b><div class="tiny muted">${h(sk ? sk.line : '')} · ${r.face ? (r.face.sides + '/6 caras') : 'sin caras'}</div></div>
                 <span class="chip" title="Probabilidad de esta cara">${p}%</span>
                 <span class="chip gold" title="Probabilidad total de este efecto en el dado">${pEff}% efecto</span>
@@ -3080,11 +3087,12 @@ const MAT = (() => {
     const slots = S.active.map((a) => {
       const d = dieById(a.dieId);
       const sk = d && B.findSkill(d.name, d.level);
-      const defaultFace = sk && sk.faces && sk.faces[0] ? B.iconUrl(sk.faces[0].icon) : null;
-      const face = a.faceIcon || defaultFace;
+      const defaultIcon = sk && sk.faces && sk.faces[0] ? sk.faces[0].icon : null;
+      const icon = a.faceIcon || defaultIcon;
+      const faceHtml = d && d.kind === 'combat' && icon ? combatFaceHtml(icon) : (icon ? `<img src="${B.iconUrl(icon)}" alt="">` : '');
       const SKa = d ? B.dieSkin(B.dieLine(d.name, d.level)) : { cls: '', style: '' };
       return `<div class="die-slot ${SKa.cls}" style="${SKa.style}" data-active="${a.dieId}" title="Lv.${d ? d.level : ''} ${d ? h(d.name) : ''} · clic para agotar y enviar a enfriamiento">
-        <span class="lv">${d ? d.level : ''}</span>${face ? `<img src="${face}" alt="">` : ''}<span class="x">✕</span></div>`;
+        <span class="lv">${d ? d.level : ''}</span>${faceHtml}<span class="x">✕</span></div>`;
     }).join('');
     const empty = Array.from({ length: Math.max(0, B.ACTIVE_MAX - S.active.length) }, () => `<div class="die-slot empty"></div>`).join('');
     return slots + empty;
