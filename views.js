@@ -84,7 +84,7 @@ const VIEWS = (() => {
         if (buildListState.expansion === '__core') { if (!B.isCoreOnly(b)) return false; }
         else if (buildListState.expansion && !B.buildExpansions(b).includes(buildListState.expansion)) return false;
         if (q) {
-          const hay = [b.name, b.author, cls && cls.name, race && race.name, B.buildLines(b).join(' '), (b.mat || []).flat().join(' ')].join(' ').toLowerCase();
+          const hay = [b.name, b.author, cls && cls.name, cls && B.tr(cls.name), race && race.name, race && B.tr(race.name), B.buildLines(b).join(' '), B.buildLines(b).map((x) => B.tr(x)).join(' '), (b.mat || []).flat().join(' ')].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
