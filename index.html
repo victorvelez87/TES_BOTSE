@@ -250,7 +250,7 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .track .thead b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .track .slotsrow{display:flex;gap:7px;flex-wrap:wrap;min-height:56px;align-items:flex-start}
 .die-slot{width:52px;height:52px;border-radius:10px;border:1px solid var(--line2);background:#0b0e14;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.die-slot img{width:42px;height:42px;object-fit:contain}
+.die-slot img{position:absolute;inset:0;margin:auto;width:42px;height:42px;object-fit:contain}
 .die-slot .lv{position:absolute;top:1px;left:4px;font-size:9px;font-weight:800;color:#d9d3c4}
 /* hueco de combate añadido por la app (la raza da más dados que huecos tenía el mat) */
 .cell.combatdie.extra{border-style:dashed;border-color:#7a6a3a}
@@ -312,6 +312,9 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .trainline { margin-top:12px; }
 .tline { display:flex; gap:8px; align-items:baseline; margin-bottom:6px; }
 .dicegrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:8px; }
+.pickdice-grid{grid-template-columns:repeat(5,minmax(0,1fr));}
+.pickdice-grid .pickdie{min-width:0}
+@media(max-width:760px){.pickdice-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .traincard { display:flex; align-items:center; gap:8px; padding:7px 9px; border:1px solid #262b36; border-radius:10px; background:#14161c; }
 .traincard.on { border-color:#3d4a35; background:#151a14; }
 .tdie { position:relative; width:34px; height:34px; flex:0 0 34px; border-radius:8px; border:1px solid #2c3240; background:#0d0f14; display:flex; align-items:center; justify-content:center; overflow:hidden; }
@@ -465,9 +468,11 @@ svg.sticon.chipst { width:13px; height:13px; flex:0 0 13px; margin-right:4px; ve
 
 /* ---- Menú de acciones del dado (agotar / slot activo) ---- */
 .cell.die .cmenu{
-  position:absolute;bottom:-1px;left:50%;transform:translateX(-50%);
-  display:flex;gap:2px;opacity:0;pointer-events:none;transition:opacity .12s;
+  position:absolute;bottom:1px;left:50%;transform:translateX(-50%);
+  display:flex;gap:8px;opacity:0;pointer-events:none;transition:opacity .12s;
 }
+.cell.die>img{position:absolute;top:1px;left:50%;transform:translateX(-50%);width:36px;height:36px;object-fit:contain}
+.cell.die>img:not([src]){top:2px}
 .cell.die:hover .cmenu,.cell.die:focus-within .cmenu{opacity:1;pointer-events:auto}
 .cbtn{
   width:17px;height:17px;border-radius:5px;border:1px solid var(--line2);
@@ -523,8 +528,8 @@ mark{background:#4a3a12;color:#ffd98a;border-radius:3px;padding:0 2px}
 /* ===================== TABLET / TÁCTIL ===================== */
 /* objetivos táctiles cómodos y nada que dependa de :hover */
 @media(hover:none){
-  .cmenu{opacity:1 !important;position:static !important;display:flex !important;gap:4px;justify-content:center;margin-top:2px}
-  .cell.die,.cell.combatdie{padding-bottom:16px}
+  .cell.die .cmenu{opacity:1 !important;bottom:1px !important;left:50% !important;transform:translateX(-50%) !important;display:flex !important;gap:8px;pointer-events:auto !important;justify-content:center}
+  .cell.die,.cell.combatdie{padding-bottom:0}
   .slot.die:hover{box-shadow:none}
 }
 @media(max-width:1100px){
@@ -2995,7 +3000,7 @@ const MAT = (() => {
           <button class="btn sm" data-dieactive="${r.die.id}" title="Llevar a un slot activo">Slot activo</button>
           ${/drained/i.test((r.face && r.face.ability && r.face.ability.type) || '') ? `<button class="btn sm ghost" data-drain="${r.die.id}">Drenar</button>` : ''}`).join('')}
       </div>` : ''}
-      <div class="dicegrid" style="margin-top:10px">
+      <div class="dicegrid pickdice-grid" style="margin-top:10px">
         ${avail.length ? avail.map((d) => `<button class="pickdie ${pick.has(d.id) ? 'on' : ''}" data-pick="${d.id}" title="Lv.${d.level} ${h(d.name)}">
           <div class="tdie ${B.dieSkin(B.dieLine(d.name, d.level)).cls}" style="${B.dieSkin(B.dieLine(d.name, d.level)).style}">${dieIconHtml(d)}<span class="lv">${d.level}</span></div>
           <span class="tinyname">${h(d.kind === 'combat' ? 'Combat ' + d.id.replace('cx', '#') : d.name)}</span></button>`).join('') : `<p class="small" style="color:var(--gold2)">Aún no hay dados entrenados disponibles: entrénalos en el panel «Entrenamiento de dados» (${[...S.dice, ...combatDiceOf()].filter((d) => !d.owned).length} sin entrenar) o recupera los que están en la pista de enfriamiento.</p>`}
