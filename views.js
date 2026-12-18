@@ -233,7 +233,7 @@ const VIEWS = (() => {
       { icon: '/icons/skills/combat/combat-icon-2.png', sides: 1 },
       { icon: '/icons/skills/tenacity-icon.png', sides: 1 },
     ];
-    return `<div class="facegrid" style="margin-top:6px;${lineVars((sk && sk.line) || 'Combat Offensive')}">
+    return `<div class="facegrid" style="--face-count:${faces.length};margin-top:6px;${lineVars((sk && sk.line) || 'Combat Offensive')}">
       ${faces.map((f) => `<div class="facebox line-box">
         <div class="diebox"><div class="die-face ldie${lineOnDark((sk && sk.line) || 'Combat Offensive') ? ' ldark' : ''}"><img src="${B.iconUrl(f.icon) || ''}" alt="">${f.sides ? `<span class="sides">×${f.sides}</span>` : ''}</div><span class="prob">${f.sides ? (Math.round((f.sides / 6) * 1000) / 10) + '%' : ''}</span></div>
         <div class="ftxt">${f.ability && f.ability.description ? h(B.cleanText(B.tr(f.ability.description))) : '<span class="muted">Sin efecto</span>'}</div>
@@ -267,7 +267,7 @@ const VIEWS = (() => {
     return `<div class="ability" style="${lineVars(sk.line)}">
       <div class="an"><b><span class="linebar"></span><img class="lineicon sm" src="${B.iconUrl(B.lineIcon(sk.line)) || ''}" alt="">Lv.${sk.level} ${h(B.tr(sk.name))}</b><span class="tagline">${h(B.tr(sk.line))} · ${sk.qty} ${sk.qty === 1 ? 'dado' : 'dados'} en reserva · ${totalFaces} caras</span></div>
       ${(sk.ability || []).map((a) => `<p>${a.ability && a.ability.type ? `<span class="badge-type t-${a.ability.type === 'Active Slot' ? 'active' : a.ability.type === 'Drained' ? 'drained' : 'instant'}">${typeBadgeIcon(a.ability.type)}${h(B.tr(a.ability.type))}</span> ` : ''}${h(B.cleanText(B.tr(a.ability && a.ability.description)))}</p>`).join('')}
-      <div class="facegrid" style="margin-top:8px">
+      <div class="facegrid" style="--face-count:${(sk.faces || []).length};margin-top:8px">
         ${(sk.faces || []).map((f) => `<div class="facebox line-box">
           <div class="diebox"><div class="die-face ldie${lineOnDark(sk.line) ? ' ldark' : ''}"><img src="${B.iconUrl(f.icon) || ''}" alt="">${f.sides ? `<span class="sides">×${f.sides}</span>` : ''}</div><span class="prob">${f.sides ? (Math.round((f.sides / 6) * 1000) / 10) + '%' : ''}</span></div>
           <div class="ftxt">${f.ability && f.ability.description ? h(B.cleanText(B.tr(f.ability.description))) : '<span class="muted">Sin efecto</span>'}</div>

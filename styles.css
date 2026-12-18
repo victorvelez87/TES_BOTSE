@@ -165,8 +165,15 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .palettecard .sw{width:26px;height:26px;border-radius:8px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
 .palettecard .nm{font-size:12px;font-weight:700}
 .palettecard .tw{font-size:10px;color:var(--dim2);font-family:ui-monospace,monospace}
-.facegrid{display:flex;gap:10px;flex-wrap:wrap}
-.facebox{width:120px;background:#0f1219;border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.facegrid{display:grid;grid-template-columns:repeat(var(--face-count,1),minmax(0,1fr));gap:8px;width:100%}
+.facebox{width:auto;min-width:0;background:#0f1219;border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.status-picker{position:relative}
+.status-picker summary{list-style:none}
+.status-picker summary::-webkit-details-marker{display:none}
+.status-menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;width:230px;max-height:260px;overflow:auto;border:1px solid var(--line2);border-radius:10px;background:#151922;padding:5px;box-shadow:var(--shadow)}
+.status-option{width:100%;display:flex;align-items:center;gap:8px;border:0;border-radius:7px;background:transparent;color:var(--txt);padding:6px 8px;cursor:pointer;text-align:left}
+.status-option:hover{background:rgba(216,176,106,.12)}
+.status-option img{width:20px;height:20px;object-fit:contain}
 .facebox .ftxt{font-size:11.5px;color:#cfd3dd;line-height:1.35}
 .badge-type{font-size:10px;padding:1px 6px;border-radius:6px;border:1px solid;letter-spacing:.05em;text-transform:uppercase}
 .t-instant{color:#f0b47a;border-color:#8a5b2f;background:rgba(240,180,122,.1)}
@@ -564,6 +571,10 @@ mark{background:#4a3a12;color:#ffd98a;border-radius:3px;padding:0 2px}
   .btn.sm{min-height:34px}
 }
 @media(max-width:760px){
+  .facegrid{gap:4px}
+  .facebox{padding:3px}
+  .facebox .die-face{width:36px;height:36px}
+  .facebox .die-face img{width:30px;height:30px}
   .cell.token .botse-token{width:42px;height:42px}
   .cell.token .botse-token .token-icon{width:38px;height:38px}
   .slot.token .botse-token{width:44px;height:44px}

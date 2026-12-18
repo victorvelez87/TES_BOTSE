@@ -1340,10 +1340,12 @@ const MAT = (() => {
                   <button class="btn sm primary" data-recoverstep>Recuperar ${S.cooldownStat} (paso de recuperación)</button>
                   <button class="btn sm" data-fatigue="light"><img class="btnicon" src="${B.iconUrl(B.FATIGUE.light.icon) || ''}" alt="">Fatiga ligera</button>
                   <button class="btn sm" data-fatigue="over"><img class="btnicon" src="${B.iconUrl(B.FATIGUE.over.icon) || ''}" alt="">Sobre-fatiga</button>
-                  <select id="statusSel" class="btn sm" style="padding:5px 8px">
-                    <option value="">+ Dado de estado…</option>
-                    ${B.STATUSES.map((s) => `<option value="${h(s.name)}">${h(B.tr(s.name))}</option>`).join('')}
-                  </select>
+                  <details class="status-picker">
+                    <summary class="btn sm">+ Dado de estado…</summary>
+                    <div class="status-menu">
+                      ${B.STATUSES.map((s) => `<button type="button" class="status-option" data-statusadd="${h(s.name)}"><img src="${B.iconUrl(s.icon) || ''}" alt="">${h(B.tr(s.name))}</button>`).join('')}
+                    </div>
+                  </details>
                   <button class="btn sm ghost" data-recoverall>Recuperar todo</button>
                 </div>
               </div>
@@ -1446,7 +1448,10 @@ const MAT = (() => {
     v.querySelector('[data-recoverstep]')?.addEventListener('click', recoverStep);
     v.querySelector('[data-recoverall]')?.addEventListener('click', recoverAll);
     v.querySelectorAll('[data-fatigue]').forEach((n) => n.addEventListener('click', () => addFatigue(n.dataset.fatigue)));
-    v.querySelector('#statusSel')?.addEventListener('change', (e) => { if (e.target.value) { addStatus(e.target.value); } });
+    v.querySelectorAll('[data-statusadd]').forEach((n) => n.addEventListener('click', () => {
+      addStatus(n.dataset.statusadd);
+      n.closest('details')?.removeAttribute('open');
+    }));
     v.querySelectorAll('[data-xp]').forEach((n) => n.addEventListener('click', () => { S.xp = Math.max(0, S.xp + +n.dataset.xp); persist(); render(); }));
     v.querySelectorAll('[data-cdstat]').forEach((n) => n.addEventListener('click', () => { S.cooldownStat = Math.max(0, Math.min(S.cooldownStatMax || 10, S.cooldownStat + +n.dataset.cdstat)); persist(); render(); }));
     v.querySelectorAll('[data-act]').forEach((n) => n.addEventListener('click', () => {
