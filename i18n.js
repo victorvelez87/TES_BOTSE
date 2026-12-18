@@ -51,7 +51,6 @@ window.I18N = (() => {
     const trimmed = original.trim();
     if (lang === 'us') return ui.us[trimmed] || original;
     if (ui.es[trimmed]) return ui.es[trimmed];
-    if (ES.names[trimmed]) return original.replace(trimmed, ES.names[trimmed]);
     return original;
   }
 
