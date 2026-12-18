@@ -215,6 +215,8 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .matrows{display:grid;grid-template-columns:1fr;gap:7px}
 .matrow-b{display:flex;align-items:center;background:transparent;border:0;border-radius:0;padding:0}
 .matrow-b .matrow-cells{display:flex;gap:16px;align-items:center;justify-content:flex-start;flex-wrap:nowrap}
+.matrow-b .matrow-cells>.empty-slot{position:relative;width:52px;height:52px;flex:0 0 52px;border:1px dashed var(--line2);border-radius:10px;background:transparent;overflow:hidden}
+.matrow-b .matrow-cells>.empty-slot>.cell.empty{position:absolute!important;inset:0!important;width:52px!important;height:52px!important;max-width:52px!important;max-height:52px!important;border:0!important;background:transparent!important}
 .matrow-b .rhead{display:none}
 .cell{
   width:52px;height:52px;border-radius:10px;border:1px solid var(--line);background:#0b0e14;position:relative;
@@ -353,7 +355,9 @@ img.sticon { width:14px; height:14px; vertical-align:-2px; }
 .botse-token.text-blue-300 .token-icon{color:#d7e8ff}
 .slot.token:has(>.botse-token){border:0;background:transparent}
 .cell.token:has(>.botse-token){border:0;background:transparent;box-shadow:none}
-.slot.token .botse-token,.cell.token .botse-token{margin:auto}
+.slot.token .botse-token{width:46px!important;height:46px!important;min-width:46px!important;min-height:46px!important;flex:0 0 46px!important;margin:auto}
+.slot.token .botse-token .token-icon{width:42px;height:42px}
+.cell.token .botse-token{margin:auto}
 /* chip del valor objetivo de la build */
 .chip.target{cursor:pointer;border-color:#8a6d34;background:rgba(216,176,106,.10);color:var(--gold2)}
 .chip.target .tedit{margin-left:6px;opacity:.75;font-size:11px}
@@ -574,6 +578,8 @@ mark{background:#4a3a12;color:#ffd98a;border-radius:3px;padding:0 2px}
   .tracks .track.cooldown-track .die-slot img{width:38px;height:38px}
   .matrow-b{display:block;padding:0}
   .matrow-b .matrow-cells{flex-wrap:wrap}
+  .matrow-b .matrow-cells>.empty-slot{width:44px;height:44px;flex-basis:44px}
+  .matrow-b .matrow-cells>.empty-slot>.cell.empty{width:44px!important;height:44px!important;max-width:44px!important;max-height:44px!important}
   .cell{width:44px;height:44px;border-radius:9px}
   .cell.die img{width:34px;height:34px}
   .die-slot{width:44px;height:44px}
@@ -2820,7 +2826,7 @@ const MAT = (() => {
           combatIdx++; extraLeft--;
           cells += combatCellHtml(d, c, true);
         }
-        else cells += `<div class="cell empty"></div>`;
+        else cells += `<div class="empty-slot"><div class="cell empty" aria-hidden="true"></div></div>`;
       }
       html += `<div class="matrow-b">
         <div class="matrow-cells">${cells}</div>
