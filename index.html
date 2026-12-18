@@ -239,11 +239,12 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .tracks .track.active-track{width:max-content;max-width:100%;align-self:flex-start}
 .tracks .track.active-track .slotsrow{flex-wrap:nowrap}
 .tracks .track.cooldown-track{width:100%}
-.tracks .track.cooldown-track .slotsrow{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px}
+.tracks .track.cooldown-track .slotsrow{flex-wrap:nowrap;overflow-x:auto;padding:3px 2px 8px;gap:8px;scrollbar-gutter:stable}
+.tracks .track.cooldown-track .slotsrow>.die-slot{flex:0 0 52px}
 @media(max-width:760px){
   .tracks .track.active-track{width:100%;align-self:stretch}
-  .tracks .track.active-track .slotsrow,
-  .tracks .track.cooldown-track .slotsrow{flex-wrap:wrap;overflow-x:visible}
+  .tracks .track.active-track .slotsrow{flex-wrap:nowrap;overflow-x:auto}
+  .tracks .track.cooldown-track .slotsrow{flex-wrap:nowrap;overflow-x:auto}
 }
 .track{background:#0f1219;border:1px solid var(--line);border-radius:12px;padding:11px}
 .track .thead{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}
@@ -533,6 +534,8 @@ mark{background:#4a3a12;color:#ffd98a;border-radius:3px;padding:0 2px}
   .slot.die:hover{box-shadow:none}
 }
 @media(max-width:1100px){
+  .tracks .track.cooldown-track .slotsrow>.die-slot{flex-basis:56px;width:56px;height:56px}
+  .tracks .track.cooldown-track .die-slot img{width:46px;height:46px}
   .topbar{padding:10px 14px}
   .tabs{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
   .tabs::-webkit-scrollbar{display:none}
@@ -546,6 +549,8 @@ mark{background:#4a3a12;color:#ffd98a;border-radius:3px;padding:0 2px}
   .btn.sm{min-height:34px}
 }
 @media(max-width:760px){
+  .tracks .track.cooldown-track .slotsrow>.die-slot{flex-basis:48px;width:48px;height:48px}
+  .tracks .track.cooldown-track .die-slot img{width:38px;height:38px}
   .cell{width:44px;height:44px;border-radius:9px}
   .cell.die img{width:34px;height:34px}
   .die-slot{width:44px;height:44px}
@@ -2141,11 +2146,15 @@ const MAT = (() => {
     log(`${dieLabel(d)} agotado → pista de enfriamiento`);
     persist(); render();
   }
+  function activeFaceIcon(dieId) {
+    const result = S.lastRoll && (S.lastRoll.results || []).find((r) => r.die && r.die.id === dieId);
+    return result && result.face && result.face.icon ? B.iconUrl(result.face.icon) : null;
+  }
   function toActive(dieId) {
     const d = dieById(dieId);
     if (!d || dieState(d) !== 'available') return;
     if (S.active.length >= B.ACTIVE_MAX) { toast('Los 4 slots activos están llenos'); return; }
-    S.active.push({ uid: uid(), dieId });
+    S.active.push({ uid: uid(), dieId, faceIcon: activeFaceIcon(dieId) });
     log(`${dieLabel(d)} → slot activo`);
     persist(); render();
   }
@@ -2156,7 +2165,7 @@ const MAT = (() => {
     if (!d.owned) { toast('Ese dado aún no está entrenado'); return; }
     if (dieState(d) !== 'available') { toast('Ese dado no está disponible'); return; }
     if (S.active.length >= B.ACTIVE_MAX) { toast('Los 4 slots activos están llenos'); return; }
-    S.active.push({ uid: uid(), dieId });
+    S.active.push({ uid: uid(), dieId, faceIcon: activeFaceIcon(dieId) });
     pick.delete(dieId);
     log(`${dieLabel(d)} → slot activo (defensa)`);
     persist(); render();
@@ -3071,7 +3080,8 @@ const MAT = (() => {
     const slots = S.active.map((a) => {
       const d = dieById(a.dieId);
       const sk = d && B.findSkill(d.name, d.level);
-      const face = sk && sk.faces && sk.faces[0] ? B.iconUrl(sk.faces[0].icon) : null;
+      const defaultFace = sk && sk.faces && sk.faces[0] ? B.iconUrl(sk.faces[0].icon) : null;
+      const face = a.faceIcon || defaultFace;
       const SKa = d ? B.dieSkin(B.dieLine(d.name, d.level)) : { cls: '', style: '' };
       return `<div class="die-slot ${SKa.cls}" style="${SKa.style}" data-active="${a.dieId}" title="Lv.${d ? d.level : ''} ${d ? h(d.name) : ''} · clic para agotar y enviar a enfriamiento">
         <span class="lv">${d ? d.level : ''}</span>${face ? `<img src="${face}" alt="">` : ''}<span class="x">✕</span></div>`;
