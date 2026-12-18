@@ -26,7 +26,7 @@ const VIEWS = (() => {
       <div class="xp">${b.xp != null ? b.xp + ' XP' : ''}</div>
       <div class="bc-in">
         <div class="bname">${h(b.name)}</div>
-        <div class="bmeta">${h(race ? race.name : '—')} · ${h(cls ? cls.name : 'Sin clase')}${b.classUpgrade ? ' · ' + h(b.classUpgrade === 'Master' ? 'Maestro' : 'Novato') : ''}</div>
+        <div class="bmeta">${h(race ? B.tr(race.name) : '—')} · ${h(cls ? B.tr(cls.name) : 'Sin clase')}${b.classUpgrade ? ' · ' + h(b.classUpgrade === 'Master' ? 'Maestro' : 'Novato') : ''}</div>
         ${b.author ? `<div class="bauthor">por ${h(b.author)}</div>` : ''}
         ${(() => { const ex = B.buildExpansions(b); const core = B.isCoreOnly(b);
           return core
@@ -54,9 +54,9 @@ const VIEWS = (() => {
           <button data-v="" class="${!buildListState.constellation ? 'on' : ''}">Todas</button>
           ${consts.map((c) => `<button data-v="${c}" class="${buildListState.constellation === c ? 'on' : ''}">${c === 'Mage' ? 'Mago' : c === 'Thief' ? 'Ladrón' : 'Guerrero'}</button>`).join('')}
         </div>
-        <select id="bclass"><option value="">Todas las clases</option>${[...new Set((B.D.classes || []).map((c) => c.name))].sort().map((n) => `<option ${buildListState.className === n ? 'selected' : ''}>${h(n)}</option>`).join('')}</select>
-        <select id="brace"><option value="">Todas las razas</option>${(B.D.races || []).map((r) => `<option value="${r.id}" ${String(buildListState.race) === String(r.id) ? 'selected' : ''}>${h(r.name)}</option>`).join('')}</select>
-        <select id="bline"><option value="">Todas las líneas</option>${(B.D.lines || []).map((l) => `<option ${buildListState.line === l.name ? 'selected' : ''}>${h(l.name)}</option>`).join('')}</select>
+        <select id="bclass"><option value="">Todas las clases</option>${[...new Set((B.D.classes || []).map((c) => c.name))].sort().map((n) => `<option value="${h(n)}" ${buildListState.className === n ? 'selected' : ''}>${h(B.tr(n))}</option>`).join('')}</select>
+        <select id="brace"><option value="">Todas las razas</option>${(B.D.races || []).map((r) => `<option value="${r.id}" ${String(buildListState.race) === String(r.id) ? 'selected' : ''}>${h(B.tr(r.name))}</option>`).join('')}</select>
+        <select id="bline"><option value="">Todas las líneas</option>${(B.D.lines || []).map((l) => `<option value="${h(l.name)}" ${buildListState.line === l.name ? 'selected' : ''}>${h(B.tr(l.name))}</option>`).join('')}</select>
         <select id="bexp"><option value="">Todas las expansiones</option>
           <option value="__core" ${buildListState.expansion === '__core' ? 'selected' : ''}>◈ Solo caja base</option>
           ${[...new Set((B.D.characters || []).flatMap((c) => B.buildExpansions(c)).filter((e) => e !== 'Core'))].sort().map((e) => `<option value="${h(e)}" ${buildListState.expansion === e ? 'selected' : ''}>Necesita ${h(B.expName(e))}</option>`).join('')}
@@ -181,8 +181,8 @@ const VIEWS = (() => {
     const sk = B.skillForCell(c);
     const face = sk && sk.faces && sk.faces[0] ? B.iconUrl(sk.faces[0].icon) : null;
     const SKs = B.dieSkin((sk && sk.line) || B.dieLine(c.name, c.level));
-    return `<div class="slot filled die ${SKs.cls}" style="${SKs.style}" data-skill="${h(c.name)}" data-level="${c.level}" title="Lv.${c.level} ${h(c.name)}">
-      <span class="lvl">${c.level}</span>${face ? `<img src="${face}" alt="">` : `<span class="tiny">${h(c.name)}</span>`}
+    return `<div class="slot filled die ${SKs.cls}" style="${SKs.style}" data-skill="${h(c.name)}" data-level="${c.level}" title="Lv.${c.level} ${h(B.tr(c.name))}">
+      <span class="lvl">${c.level}</span>${face ? `<img src="${face}" alt="">` : `<span class="tiny">${h(B.tr(c.name))}</span>`}
     </div>`;
   }
 
@@ -236,7 +236,7 @@ const VIEWS = (() => {
     return `<div class="facegrid" style="margin-top:6px;${lineVars((sk && sk.line) || 'Combat Offensive')}">
       ${faces.map((f) => `<div class="facebox line-box">
         <div class="diebox"><div class="die-face ldie${lineOnDark((sk && sk.line) || 'Combat Offensive') ? ' ldark' : ''}"><img src="${B.iconUrl(f.icon) || ''}" alt="">${f.sides ? `<span class="sides">×${f.sides}</span>` : ''}</div><span class="prob">${f.sides ? (Math.round((f.sides / 6) * 1000) / 10) + '%' : ''}</span></div>
-        <div class="ftxt">${f.ability && f.ability.description ? h(B.cleanText(f.ability.description)) : '<span class="muted">Sin efecto</span>'}</div>
+        <div class="ftxt">${f.ability && f.ability.description ? h(B.cleanText(B.tr(f.ability.description))) : '<span class="muted">Sin efecto</span>'}</div>
       </div>`).join('')}
     </div>`;
   }
@@ -265,12 +265,12 @@ const VIEWS = (() => {
     if (!sk) return '';
     const totalFaces = (sk.faces || []).reduce((n, f) => n + (f.sides || 0), 0);
     return `<div class="ability" style="${lineVars(sk.line)}">
-      <div class="an"><b><span class="linebar"></span><img class="lineicon sm" src="${B.iconUrl(B.lineIcon(sk.line)) || ''}" alt="">Lv.${sk.level} ${h(sk.name)}</b><span class="tagline">${h(sk.line)} · ${sk.qty} ${sk.qty === 1 ? 'dado' : 'dados'} en reserva · ${totalFaces} caras</span></div>
-      ${(sk.ability || []).map((a) => `<p>${a.ability && a.ability.type ? `<span class="badge-type t-${a.ability.type === 'Active Slot' ? 'active' : a.ability.type === 'Drained' ? 'drained' : 'instant'}">${typeBadgeIcon(a.ability.type)}${h(a.ability.type)}</span> ` : ''}${h(B.cleanText(a.ability && a.ability.description))}</p>`).join('')}
+      <div class="an"><b><span class="linebar"></span><img class="lineicon sm" src="${B.iconUrl(B.lineIcon(sk.line)) || ''}" alt="">Lv.${sk.level} ${h(B.tr(sk.name))}</b><span class="tagline">${h(B.tr(sk.line))} · ${sk.qty} ${sk.qty === 1 ? 'dado' : 'dados'} en reserva · ${totalFaces} caras</span></div>
+      ${(sk.ability || []).map((a) => `<p>${a.ability && a.ability.type ? `<span class="badge-type t-${a.ability.type === 'Active Slot' ? 'active' : a.ability.type === 'Drained' ? 'drained' : 'instant'}">${typeBadgeIcon(a.ability.type)}${h(B.tr(a.ability.type))}</span> ` : ''}${h(B.cleanText(B.tr(a.ability && a.ability.description)))}</p>`).join('')}
       <div class="facegrid" style="margin-top:8px">
         ${(sk.faces || []).map((f) => `<div class="facebox line-box">
           <div class="diebox"><div class="die-face ldie${lineOnDark(sk.line) ? ' ldark' : ''}"><img src="${B.iconUrl(f.icon) || ''}" alt="">${f.sides ? `<span class="sides">×${f.sides}</span>` : ''}</div><span class="prob">${f.sides ? (Math.round((f.sides / 6) * 1000) / 10) + '%' : ''}</span></div>
-          <div class="ftxt">${f.ability && f.ability.description ? h(B.cleanText(f.ability.description)) : '<span class="muted">Sin efecto</span>'}</div>
+          <div class="ftxt">${f.ability && f.ability.description ? h(B.cleanText(B.tr(f.ability.description))) : '<span class="muted">Sin efecto</span>'}</div>
         </div>`).join('')}
       </div>
     </div>`;
@@ -292,7 +292,7 @@ const VIEWS = (() => {
     const pack = items.filter((i) => !i.active);
     const p = B.portrait(race ? race.name : '', b.portrait || 1);
 
-    const raceAb = [race.ability, race.ability2].filter(Boolean).map(B.splitNamed);
+    const raceAb = [race.ability, race.ability2].filter(Boolean).map((x) => B.splitNamed(B.tr(x)));
     const plan = (b.upgradePlan || []).filter((u) => u.kind === 'mat' && u.value);
 
     const v = el('view');
@@ -309,21 +309,21 @@ const VIEWS = (() => {
             <div class="row" style="gap:8px">
               <h2 style="margin:0">${h(b.name)}</h2>
               ${targetChipHtml(b, true)}
-              ${cls ? `<span class="chip ${cls.type === 'Mage' ? 'mage' : cls.type === 'Thief' ? 'thief' : 'warrior'}">${h(cls.name)}</span>` : ''}
+              ${cls ? `<span class="chip ${cls.type === 'Mage' ? 'mage' : cls.type === 'Thief' ? 'thief' : 'warrior'}">${h(B.tr(cls.name))}</span>` : ''}
               <span class="chip">${h(b.classUpgrade === 'Master' ? 'Maestro' : 'Novato')}</span>
               ${b.xp != null ? `<span class="chip gold">${b.xp} XP</span>` : ''}
               ${(() => { const ex = B.buildExpansions(b); return B.isCoreOnly(b)
                 ? `<span class="chip core" title="Solo necesita la caja base">◈ Caja base</span>`
                 : `<span class="chip exp" title="Expansiones necesarias">◈ ${h(ex.filter((e) => e !== 'Core').map(B.expName).join(' + '))}</span>`; })()}
             </div>
-            <p class="muted small" style="margin:6px 0 10px">${h(race ? race.name : '—')} · ${h(cls ? cls.type : '')} · Líneas: ${h(lines.join(', ') || '—')}${b.author ? ' · autor: ' + h(b.author) : ''}</p>
+            <p class="muted small" style="margin:6px 0 10px">${h(race ? B.tr(race.name) : '—')} · ${h(cls ? B.tr(cls.type) : '')} · Líneas: ${h(lines.map((x) => B.tr(x)).join(', ') || '—')}${b.author ? ' · autor: ' + h(b.author) : ''}</p>
             ${statPills(st)}
           </div>
           <div style="min-width:220px">
             <dl class="kv">
               <dt>Autor</dt><dd>${b.author ? h(b.author) : '—'}</dd>
-              <dt>Raza</dt><dd>${h(race ? race.name : '—')}</dd>
-              <dt>Clase</dt><dd>${h(cls ? cls.name : '—')}</dd>
+              <dt>Raza</dt><dd>${h(race ? B.tr(race.name) : '—')}</dd>
+              <dt>Clase</dt><dd>${h(cls ? B.tr(cls.name) : '—')}</dd>
               <dt>Forma</dt><dd>${h(b.battleForm ? (B.FORM_ES[b.battleForm] || b.battleForm) : '—')}</dd>
               <dt>Tenacidad</dt><dd>${b.tenacity != null ? b.tenacity : '—'}</dd>
               <dt>Objetos</dt><dd>${ready.length} listos · ${pack.length} en mochila</dd>
@@ -342,14 +342,14 @@ const VIEWS = (() => {
 
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
         <div class="panel">
-          <h3>Raza · ${h(race ? race.name : '—')}</h3>
+          <h3>Raza · ${h(race ? B.tr(race.name) : '—')}</h3>
           ${race ? `<div class="row" style="margin-bottom:10px">${statPills({ health: race.health, stamina: race.stamina, magicka: race.magicka, combat: race.combat, cooldown: race.cooldown })}</div>` : ''}
           <div class="ability-list">
-            ${raceAb.map((a) => `<div class="ability"><div class="an"><b>${h(a.name)}</b></div><p>${a.text.replace(/\n/g, '<br>')}</p></div>`).join('')}
+            ${raceAb.map((a) => `<div class="ability"><div class="an"><b>${h(B.tr(a.name))}</b></div><p>${a.text.replace(/\n/g, '<br>')}</p></div>`).join('')}
           </div>
         </div>
         <div class="panel">
-          <h3>Clase · ${h(cls ? cls.name : '—')} (${mode === 'master' ? 'Maestro' : 'Novato'})</h3>
+          <h3>Clase · ${h(cls ? B.tr(cls.name) : '—')} (${mode === 'master' ? 'Maestro' : 'Novato'})</h3>
           <div class="ability-list">
             ${ca.innate ? `<div class="ability innate"><div class="an"><b>Habilidad innata</b></div><p>${ca.innate.replace(/\n/g, '<br>')}</p></div>` : ''}
             ${ca.abilities.map((a) => abilityBlock(a)).join('')}
@@ -378,9 +378,9 @@ const VIEWS = (() => {
         <h3>Objetos (${items.length})</h3>
         <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
           ${items.map((i) => `<div class="item-card ${i.rarity === 'Legendary' ? 'legendary' : ''}">
-            <div class="ih"><b>${typeIcon(i.type)}${h(i.name)}</b><span class="tagline">${h(B.ITEM_TYPE_ES[i.type] || i.type)}${i.active ? ' · listo' : ' · mochila'}</span></div>
-            <p>${h(B.cleanText(i.effect)).replace(/\n/g, '<br>')}</p>
-            ${i.overtax_effect ? `<div class="ot"><b>Sobrecarga:</b> ${h(B.cleanText(i.overtax_effect))}</div>` : ''}
+            <div class="ih"><b>${typeIcon(i.type)}${h(B.tr(i.name))}</b><span class="tagline">${h(B.ITEM_TYPE_ES[i.type] || i.type)}${i.active ? ' · listo' : ' · mochila'}</span></div>
+            <p>${h(B.cleanText(B.tr(i.effect))).replace(/\n/g, '<br>')}</p>
+            ${i.overtax_effect ? `<div class="ot"><b>Sobrecarga:</b> ${h(B.cleanText(B.tr(i.overtax_effect)))}</div>` : ''}
           </div>`).join('')}
         </div>
       </div>` : ''}
@@ -463,7 +463,7 @@ const VIEWS = (() => {
     const wrap = document.createElement('div');
     wrap.className = 'picker';
     wrap.innerHTML = `<div class="picker-in">
-      <div class="row" style="justify-content:space-between"><h3>Lv.${sk.level} ${h(sk.name)} <span class="tagline">${h(sk.line)}</span></h3>
+      <div class="row" style="justify-content:space-between"><h3>Lv.${sk.level} ${h(B.tr(sk.name))} <span class="tagline">${h(B.tr(sk.line))}</span></h3>
       <button class="btn sm" data-close>✕</button></div>
       <div class="ability-list">${diceDetailHtml(sk)}</div>
     </div>`;
@@ -477,9 +477,9 @@ const VIEWS = (() => {
   function palettePanelHtml() {
     const rows = (B.D.lines || []).map((l) => {
       const c = B.lineColour(l.name);
-      return `<div class="palettecard" title="${h(l.name)} · ${h(c.tw)}">
+      return `<div class="palettecard" title="${h(B.tr(l.name))} · ${h(c.tw)}">
         <span class="sw" style="background:linear-gradient(160deg,${c.main},${c.deep})"></span>
-        <span><span class="nm" style="color:${c.main}">${h(l.name)}</span><br><span class="tw">${h(c.tw)} · ${c.main} · ${c.deep} · texto ${c.ink}</span></span>
+        <span><span class="nm" style="color:${c.main}">${h(B.tr(l.name))}</span><br><span class="tw">${h(c.tw)} · ${c.main} · ${c.deep} · texto ${c.ink}</span></span>
       </div>`;
     }).join('');
     return `<div class="panel">
@@ -511,17 +511,17 @@ const VIEWS = (() => {
 
     function paint() {
       const q = classState.q.toLowerCase();
-      const list = (B.D.classes || []).filter((c) => (!classState.type || c.type === classState.type) && (!q || c.name.toLowerCase().includes(q)));
+      const list = (B.D.classes || []).filter((c) => (!classState.type || c.type === classState.type) && (!q || (c.name + ' ' + B.tr(c.name)).toLowerCase().includes(q)));
       el('cbody').innerHTML = list.length ? `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(330px,1fr))">` + list.map((c) => {
         const a = B.classAbilities(c, classState.mode);
         return `<div class="panel" style="margin:0">
           <div class="row" style="justify-content:space-between;margin-bottom:8px">
-            <h3 style="margin:0">${h(c.name)}</h3>
-            <span class="chip ${c.type === 'Mage' ? 'mage' : c.type === 'Thief' ? 'thief' : 'warrior'}">${h(c.type)}</span>
+            <h3 style="margin:0">${h(B.tr(c.name))}</h3>
+            <span class="chip ${c.type === 'Mage' ? 'mage' : c.type === 'Thief' ? 'thief' : 'warrior'}">${h(B.tr(c.type))}</span>
           </div>
           ${a.innate ? `<div class="ability innate"><div class="an"><b>Innata</b></div><p>${a.innate.replace(/\n/g, '<br>')}</p></div>` : ''}
           <div class="ability-list" style="margin-top:8px">
-            ${a.abilities.map((x) => `<div class="ability"><div class="an rev"><span class="ten">${x.cost} tenacidad</span><b>${h(x.name)}</b></div>
+            ${a.abilities.map((x) => `<div class="ability"><div class="an rev"><span class="ten">${x.cost} tenacidad</span><b>${h(B.tr(x.name))}</b></div>
               <p>${x.text.replace(/\n/g, '<br>')}</p>
               ${x.upgrade && x.upgrade !== '—' ? `<p class="tiny" style="color:var(--gold2)">Maestro: ${x.upgrade}</p>` : ''}</div>`).join('')}
           </div>
@@ -542,12 +542,12 @@ const VIEWS = (() => {
       <p class="muted small" style="margin:0">Atributos iniciales y habilidades innatas de cada raza.</p></div></div>
       <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">
       ${(B.D.races || []).map((r) => {
-        const ab = [r.ability, r.ability2].filter(Boolean).map(B.splitNamed);
+        const ab = [r.ability, r.ability2].filter(Boolean).map((x) => B.splitNamed(B.tr(x)));
         const p = B.portrait(r.name, 1);
         return `<div class="panel" style="margin:0">
           <div class="race-header" style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
             ${p ? `<div class="ph" style="width:64px;height:64px;flex:0 0 64px;border-radius:12px;background:url('${p}') center top/cover;border:1px solid var(--line2)"></div>` : ''}
-            <div style="min-width:0"><h3 style="margin:0">${h(r.name)}</h3>
+            <div style="min-width:0"><h3 style="margin:0">${h(B.tr(r.name))}</h3>
             <div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap">
               <span class="chip">${statSvg('Health')}${r.health} Salud</span>
               <span class="chip">${statSvg('Stamina')}${r.stamina} Aguante</span>
@@ -578,7 +578,7 @@ const VIEWS = (() => {
           <button data-v="Thief" class="${skillState.type === 'Thief' ? 'on' : ''}"><img class="segbadge" src="${B.iconUrl('/icons/ui/thief.svg') || ''}" alt="">Ladrón</button>
           <button data-v="Warrior" class="${skillState.type === 'Warrior' ? 'on' : ''}"><img class="segbadge" src="${B.iconUrl('/icons/ui/warrior.svg') || ''}" alt="">Guerrero</button>
         </div>
-        <select id="sline"><option value="">Todas las líneas</option>${(B.D.lines || []).map((l) => `<option value="${h(l.name)}" ${skillState.line === l.name ? 'selected' : ''}>${h(l.name)} · ${h(B.CONSTELLATION_ES[l.type] || l.type)}</option>`).join('')}</select>
+        <select id="sline"><option value="">Todas las líneas</option>${(B.D.lines || []).map((l) => `<option value="${h(l.name)}" ${skillState.line === l.name ? 'selected' : ''}>${h(B.tr(l.name))} · ${h(B.CONSTELLATION_ES[l.type] || l.type)}</option>`).join('')}</select>
       </div>
       <div id="sbody"></div>`;
 
@@ -587,11 +587,11 @@ const VIEWS = (() => {
       const lines = (B.D.lines || []).filter((l) => (!skillState.type || l.type === skillState.type) && (!skillState.line || l.name === skillState.line));
       let html = '';
       for (const l of lines) {
-        const skills = (B.skillsByLine[l.name] || []).filter((s) => !q || s.name.toLowerCase().includes(q) || l.name.toLowerCase().includes(q));
+        const skills = (B.skillsByLine[l.name] || []).filter((s) => !q || (s.name + ' ' + B.tr(s.name) + ' ' + l.name + ' ' + B.tr(l.name)).toLowerCase().includes(q));
         if (!skills.length) continue;
         html += `<div class="panel">
           <div class="row" style="justify-content:space-between;margin-bottom:4px">
-            <h3 style="margin:0;display:flex;align-items:center;gap:9px;color:${B.lineColour(l.name).main}"><span class="linebar"></span><img class="lineicon" src="${B.iconUrl(B.lineIcon(l.name)) || ''}" alt="">${h(l.name)}</h3>
+            <h3 style="margin:0;display:flex;align-items:center;gap:9px;color:${B.lineColour(l.name).main}"><span class="linebar"></span><img class="lineicon" src="${B.iconUrl(B.lineIcon(l.name)) || ''}" alt="">${h(B.tr(l.name))}</h3>
             <div class="row" style="gap:6px">
               <span class="chip ${l.type === 'Mage' ? 'mage' : l.type === 'Thief' ? 'thief' : 'warrior'}"><img class="chipicon" src="${B.iconUrl(B.CONSTELLATION_ICON[l.type]) || ''}" alt="">${h(B.CONSTELLATION_ES[l.type] || l.type)}</span>
               <span class="chip">${h(l.stat)}</span>
@@ -644,12 +644,12 @@ const VIEWS = (() => {
     function paint() {
       const q = itemState.q.toLowerCase();
       const list = (B.D.items || []).filter((i) => (!itemState.type || i.type === itemState.type) && (!itemState.rarity || i.rarity === itemState.rarity) &&
-        (!q || (i.name + ' ' + i.effect + ' ' + (i.trait || '')).toLowerCase().includes(q)));
+        (!q || (i.name + ' ' + i.effect + ' ' + (i.trait || '') + ' ' + B.tr(i.name) + ' ' + B.cleanText(B.tr(i.effect || ''))).toLowerCase().includes(q)));
       el('ibody').innerHTML = list.length ? list.map((i) => `<div class="item-card ${i.rarity === 'Legendary' ? 'legendary' : ''}">
-        <div class="ih"><b>${typeIcon(i.type)}${h(i.name)}</b><span class="tagline">${h(B.ITEM_TYPE_ES[i.type] || i.type)}${i.rarity === 'Legendary' ? ' · legendario' : ''}</span></div>
-        <p>${h(B.cleanText(i.effect)).replace(/\n/g, '<br>')}</p>
-        ${i.overtax ? `<div class="ot"><b>Sobrecarga:</b> ${h(B.cleanText(i.overtax))}</div>` : ''}
-        <p class="tiny muted" style="margin-top:6px">${h(i.trait || '')}${i.code ? ' · ' + h(i.code) : ''}${i.expansion ? ' · ' + h(i.expansion) : ''}</p>
+        <div class="ih"><b>${typeIcon(i.type)}${h(B.tr(i.name))}</b><span class="tagline">${h(B.ITEM_TYPE_ES[i.type] || i.type)}${i.rarity === 'Legendary' ? ' · legendario' : ''}</span></div>
+        <p>${h(B.cleanText(B.tr(i.effect))).replace(/\n/g, '<br>')}</p>
+        ${i.overtax ? `<div class="ot"><b>Sobrecarga:</b> ${h(B.cleanText(B.tr(i.overtax)))}</div>` : ''}
+        <p class="tiny muted" style="margin-top:6px">${h(B.tr(i.trait) || '')}${i.code ? ' · ' + h(i.code) : ''}${i.expansion ? ' · ' + h(i.expansion) : ''}</p>
         <div class="row" style="margin-top:7px"><button class="btn sm primary" data-additem="${h(i.slug)}">＋ Añadir a la mesa</button></div>
       </div>`).join('') : `<div class="empty" style="grid-column:1/-1">Sin resultados.</div>`;
       // delegación en el contenedor: sobrevive a cualquier repintado de la lista
@@ -867,7 +867,7 @@ const VIEWS = (() => {
           </div></div>
         <div class="panel"><h3>Efectos de estado</h3>
           <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
-          ${B.STATUSES.map((s) => `<div class="rule"><div class="row" style="gap:8px"><img class="ruleicon" src="${B.iconUrl(s.icon) || ''}" alt=""><b>${h(s.name)}</b></div><p>${h(s.desc)}</p></div>`).join('')}
+          ${B.STATUSES.map((s) => `<div class="rule"><div class="row" style="gap:8px"><img class="ruleicon" src="${B.iconUrl(s.icon) || ''}" alt=""><b>${h(B.tr(s.name))}</b></div><p>${h(s.desc)}</p></div>`).join('')}
           </div></div>`;
     }
 

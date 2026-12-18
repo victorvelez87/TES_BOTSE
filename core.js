@@ -74,7 +74,7 @@ const BOTSE = (() => {
   };
   const ITEM_TYPE_ES = {
     'Armor': 'Armadura', 'Clothing': 'Ropa', 'Consumable': 'Consumible', 'Enchantment': 'Encantamiento',
-    'Miscellaneous': 'Varios', 'Pet': 'Mascota', 'Potion': 'Poción', 'Weapon': 'Arma'
+    'Miscellaneous': 'Miscelánea', 'Pet': 'Mascota', 'Potion': 'Poción', 'Weapon': 'Arma'
   };
   /** Icono de la línea de habilidad (constelación) */
   const lineIcon = (line) => {
@@ -187,6 +187,8 @@ const BOTSE = (() => {
       .replace(/\u0001(\d+)\u0002/g, (m, i) => imgs[+i] || '');
     return out;
   }
+  /** Traducción de presentación (ES) de nombres y textos de juego; los datos internos siguen en inglés */
+  const tr = (s) => (window.I18N && window.I18N.tr ? window.I18N.tr(s) : s);
   /** Convierte "[Nombre]: texto" en {name, text} */
   function splitNamed(t) {
     const s = cleanText(t);
@@ -362,12 +364,12 @@ const BOTSE = (() => {
     if (!cls) return { innate: '', abilities: [], upgrade: '' };
     const side = (mode === 'master' ? cls.master : cls.novice) || cls.novice || {};
     return {
-      innate: richText(side.innate_ability || ''),
+      innate: richText(tr(side.innate_ability || '')),
       abilities: (side.abilities || []).map((a) => ({
-        name: a.name, text: richText(a.ability), cost: a.tenacity_cost,
-        upgrade: a.upgrade_effect ? richText(a.upgrade_effect) : ''
+        name: tr(a.name), text: richText(tr(a.ability)), cost: a.tenacity_cost,
+        upgrade: a.upgrade_effect ? richText(tr(a.upgrade_effect)) : ''
       })),
-      upgrade: richText(side.upgrade_condition || '')
+      upgrade: richText(tr(side.upgrade_condition || ''))
     };
   }
 
@@ -398,7 +400,7 @@ const BOTSE = (() => {
     LINE_COLOURS, lineColour, shade, luminance, contrastInk, dieSkin, dieLine,
     EXPANSION_ES, expName, buildExpansions, isCoreOnly,
     COOLDOWN_MAX, ACTIVE_MAX, TENACITY_MAX, ROW_STATS,
-    cleanText, splitNamed, esc, richText, iconInline,
+    cleanText, splitNamed, esc, richText, tr, iconInline,
     parseCell, cellText, normalizeMat, matStats, matSkillLines, matTokens, matDice, findSkill, skillForCell,
     TRAIN_COST, trainCost, lineDice, combatSlots,
     buildStats, buildLines, buildClassName, buildClass, buildRace, buildConstellation,

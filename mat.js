@@ -733,7 +733,7 @@ const MAT = (() => {
     const cost = B.trainCost(d.level);
     const LC = dieLineStyle(d);
     return `<div class="cell die ${LC.cls} ${locked ? 'locked' : st} ${isSel ? 'sel' : ''} ${pick.has(d.id) ? 'picked' : ''}" style="${LC.style}"
-      data-die="${d.id}" title="Lv.${d.level} ${h(d.name)}${locked ? ' · sin entrenar (coste ' + cost + ' XP)' : ' · ' + st + ' · clic para lanzar, o usa el menú para agotarlo o llevarlo a un slot activo'}">
+      data-die="${d.id}" title="Lv.${d.level} ${h(B.tr(d.name))}${locked ? ' · sin entrenar (coste ' + cost + ' XP)' : ' · ' + st + ' · clic para lanzar, o usa el menú para agotarlo o llevarlo a un slot activo'}">
       <span class="lv">${d.level}</span>
       ${dieIconHtml(d)}
       ${locked ? `<span class="lock">🔒</span><span class="cost">${cost}</span>` : ''}
@@ -758,12 +758,12 @@ const MAT = (() => {
     if (!d.owned) {
       const LK = B.dieSkin('Combat Offensive');
       return `<div class="cell die combatdie ${LK.cls} locked${xtra}" style="${LK.style}" data-combatdie="${d.id}"
-        title="${h(d.name)} ${d.id.replace('cx', '#')} · sin entrenar (coste ${B.trainCost(d.level)} XP)${note}">
+        title="${h(B.tr(d.name))} ${d.id.replace('cx', '#')} · sin entrenar (coste ${B.trainCost(d.level)} XP)${note}">
         <span class="lv">${d.level}</span>${dieIconHtml(d)}<span class="lock">🔒</span><span class="cost">${B.trainCost(d.level)}</span>
       </div>`;
     }
     return `<div class="cell die combatdie ${LC.cls} ${st}${xtra} ${pick.has(d.id) ? 'picked' : ''} ${ready ? 'menu' : ''}" style="${LC.style}"
-      data-combatdie="${d.id}" title="${h(d.name)} ${d.id.replace('cx', '#')} Lv.${d.level} · ${st === 'available' ? 'disponible: clic para lanzar, o usa el menú para agotarlo o llevarlo a un slot activo' : st === 'cooldown' ? 'en la pista de enfriamiento' : st === 'active' ? 'en un slot activo' : 'drenado'}">
+      data-combatdie="${d.id}" title="${h(B.tr(d.name))} ${d.id.replace('cx', '#')} Lv.${d.level} · ${st === 'available' ? 'disponible: clic para lanzar, o usa el menú para agotarlo o llevarlo a un slot activo' : st === 'cooldown' ? 'en la pista de enfriamiento' : st === 'active' ? 'en un slot activo' : 'drenado'}">
       <span class="lv">${d.level}</span>
       ${dieIconHtml(d)}
       ${pick.has(d.id) ? '<span class="chk">✓</span>' : ''}
@@ -876,7 +876,7 @@ const MAT = (() => {
     return `<div class="cdfaces" style="${(() => { const c = B.lineColour((sk && sk.line) || 'Combat Offensive'); return `--dm:${c.main};--dd:${c.deep};--di:${c.ink}`; })()}">
       ${faces.map((f) => `<div class="cdface">
         <div class="diebox"><div class="die-face ldie${B.luminance(B.lineColour((sk && sk.line) || 'Combat Offensive').main) <= 0.42 ? ' ldark' : ''}"><img src="${B.iconUrl(f.icon) || ''}" alt="">${f.sides ? `<span class="sides">×${f.sides}</span>` : ''}</div><span class="prob">${f.sides ? (Math.round((f.sides / 6) * 1000) / 10) + '%' : ''}</span></div>
-        <span class="tiny">${f.ability && f.ability.description ? h(B.cleanText(f.ability.description)) : 'Sin efecto'}</span>
+        <span class="tiny">${f.ability && f.ability.description ? h(B.cleanText(B.tr(f.ability.description))) : 'Sin efecto'}</span>
       </div>`).join('')}
     </div>`;
   }
@@ -973,7 +973,7 @@ const MAT = (() => {
               const cost = B.trainCost(d.level);
               return `<div class="traincard ${d.owned ? 'on' : ''}">
                 <div class="tdie ${B.dieSkin(B.dieLine(d.name, d.level)).cls}" style="${B.dieSkin(B.dieLine(d.name, d.level)).style}">${dieIconHtml(d)}<span class="lv">${d.level}</span></div>
-                <div class="tinfo"><b>${h(d.name)}</b><span class="tiny muted">Lv.${d.level}</span></div>
+                <div class="tinfo"><b>${h(B.tr(d.name))}</b><span class="tiny muted">Lv.${d.level}</span></div>
                 <div class="tact">
                   ${d.owned
                     ? `<span class="chip ok">entrenado</span><button class="btn sm ghost" data-untrain="${d.id}" title="Recuperar ${cost} XP">↺</button>`
@@ -1046,7 +1046,7 @@ const MAT = (() => {
           ${/drained/i.test((r.face && r.face.ability && r.face.ability.type) || '') ? `<button class="btn sm ghost" data-drain="${r.die.id}">Drenar</button>` : ''}`).join('')}
       </div>` : ''}
       <div class="dicegrid pickdice-grid" style="margin-top:10px">
-        ${avail.length ? avail.map((d) => `<button class="pickdie ${pick.has(d.id) ? 'on' : ''}" data-pick="${d.id}" title="Lv.${d.level} ${h(d.name)}">
+        ${avail.length ? avail.map((d) => `<button class="pickdie ${pick.has(d.id) ? 'on' : ''}" data-pick="${d.id}" title="Lv.${d.level} ${h(B.tr(d.name))}">
           <div class="tdie ${B.dieSkin(B.dieLine(d.name, d.level)).cls}" style="${B.dieSkin(B.dieLine(d.name, d.level)).style}">${dieIconHtml(d)}<span class="lv">${d.level}</span></div>
           <span class="tinyname">${h(d.kind === 'combat' ? 'Combat ' + d.id.replace('cx', '#') : d.name)}</span></button>`).join('') : `<p class="small" style="color:var(--gold2)">Aún no hay dados entrenados disponibles: entrénalos en el panel «Entrenamiento de dados» (${[...S.dice, ...combatDiceOf()].filter((d) => !d.owned).length} sin entrenar) o recupera los que están en la pista de enfriamiento.</p>`}
       </div>
@@ -1064,11 +1064,11 @@ const MAT = (() => {
             const isDrain = /drained/i.test(ftype);
             return `<div class="rollcard">
               <div class="rh"><div class="tdie ${B.dieSkin(B.dieLine(r.die.name, r.die.level)).cls}" style="${B.dieSkin(B.dieLine(r.die.name, r.die.level)).style}">${faceHtml}<span class="lv">${r.die.level}</span></div>
-                <div><b>${h(r.die.name)}</b><div class="tiny muted">${h(sk ? sk.line : '')} · ${r.face ? (r.face.sides + '/6 caras') : 'sin caras'}</div></div>
+                <div><b>${h(B.tr(r.die.name))}</b><div class="tiny muted">${h(sk ? B.tr(sk.line) : '')} · ${r.face ? (r.face.sides + '/6 caras') : 'sin caras'}</div></div>
                 <span class="chip" title="Probabilidad de esta cara">${p}%</span>
                 <span class="chip gold" title="Probabilidad total de este efecto en el dado">${pEff}% efecto</span>
                 </div>
-              <p>${r.face && r.face.ability && r.face.ability.type ? `<span class="badge-type t-${r.face.ability.type === 'Active Slot' ? 'active' : r.face.ability.type === 'Drained' ? 'drained' : r.face.ability.type === 'Cooldown Track' ? 'instant' : 'instant'}">${h(r.face.ability.type)}</span> ` : ''}${h(B.cleanText(r.face && r.face.ability && r.face.ability.description)) || '<span class="muted">Sin efecto</span>'}</p>
+              <p>${r.face && r.face.ability && r.face.ability.type ? `<span class="badge-type t-${r.face.ability.type === 'Active Slot' ? 'active' : r.face.ability.type === 'Drained' ? 'drained' : r.face.ability.type === 'Cooldown Track' ? 'instant' : 'instant'}">${h(B.tr(r.face.ability.type))}</span> ` : ''}${h(B.cleanText(B.tr(r.face && r.face.ability && r.face.ability.description))) || '<span class="muted">Sin efecto</span>'}</p>
               ${rollActionsHtml(r)}
             </div>`;
           }).join('')}
@@ -1076,7 +1076,7 @@ const MAT = (() => {
         <div class="divider"></div>
         <b class="small">Resumen por efecto</b>
         <div class="ability-list" style="margin-top:6px">
-          ${Object.entries(per).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `<div class="ability"><div class="an"><b>${v.n}×</b>${v.type ? `<span class="tagline">${h(v.type)}</span>` : ''}</div><p>${h(B.cleanText(k)) || 'Sin efecto'}</p></div>`).join('')}
+          ${Object.entries(per).sort((a, b) => b[1].n - a[1].n).map(([k, v]) => `<div class="ability"><div class="an"><b>${v.n}×</b>${v.type ? `<span class="tagline">${h(B.tr(v.type))}</span>` : ''}</div><p>${h(B.cleanText(B.tr(k))) || 'Sin efecto'}</p></div>`).join('')}
         </div>` : ''}
     </div>`;
   }
@@ -1089,12 +1089,12 @@ const MAT = (() => {
         const sk = d && B.findSkill(d.name, d.level);
         const face = sk && sk.faces && sk.faces[0] ? B.iconUrl(sk.faces[0].icon) : null;
         const SKd = d ? B.dieSkin(B.dieLine(d.name, d.level)) : { cls: '', style: '' };
-        return `<div class="die-slot ${SKd.cls}" style="${SKd.style}" data-cd="${c.uid}" title="Lv.${d ? d.level : ''} ${d ? h(d.name) : ''} · clic para recuperar">
+        return `<div class="die-slot ${SKd.cls}" style="${SKd.style}" data-cd="${c.uid}" title="Lv.${d ? d.level : ''} ${d ? h(B.tr(d.name)) : ''} · clic para recuperar">
           <span class="lv">${d ? d.level : ''}</span>${face ? `<img src="${face}" alt="">` : ''}<span class="x">✕</span></div>`;
       }
       if (c.kind === 'status') {
         const st = B.STATUSES.find((x) => x.name === c.name);
-        return `<div class="die-slot status" data-cd="${c.uid}" title="${h(c.name)} · clic para retirar">
+        return `<div class="die-slot status" data-cd="${c.uid}" title="${h(B.tr(c.name))} · clic para retirar">
           <img src="${B.iconUrl(st ? st.icon : '') || ''}" alt=""><span class="x">✕</span></div>`;
       }
       const over = c.kind === 'over';
@@ -1106,7 +1106,7 @@ const MAT = (() => {
     const drained = [...S.dice, ...(S.combatDice || [])].filter((d) => d.owned && d.drained);
     const drainedHtml = drained.length
       ? `<div class="drainedbox"><span class="tiny" style="color:#c98a8a;font-weight:800">DRENADOS (${drained.length}) · no vuelven hasta el final de la batalla</span>
-          <div class="slotsrow">${drained.map((d) => `<div class="die-slot drained ${B.dieSkin(B.dieLine(d.name, d.level)).cls}" style="${B.dieSkin(B.dieLine(d.name, d.level)).style}" data-undrain="${d.id}" title="Lv.${d.level} ${h(d.name)} · clic para recuperar">
+          <div class="slotsrow">${drained.map((d) => `<div class="die-slot drained ${B.dieSkin(B.dieLine(d.name, d.level)).cls}" style="${B.dieSkin(B.dieLine(d.name, d.level)).style}" data-undrain="${d.id}" title="Lv.${d.level} ${h(B.tr(d.name))} · clic para recuperar">
             <span class="lv">${d.level}</span>${dieIconHtml(d)}<span class="x">↺</span></div>`).join('')}</div></div>`
       : '';
     return slots + empty + drainedHtml;
@@ -1120,7 +1120,7 @@ const MAT = (() => {
       const icon = a.faceIcon || defaultIcon;
       const faceHtml = d && d.kind === 'combat' && icon ? combatFaceHtml(icon) : (icon ? `<img src="${B.iconUrl(icon)}" alt="">` : '');
       const SKa = d ? B.dieSkin(B.dieLine(d.name, d.level)) : { cls: '', style: '' };
-      return `<div class="die-slot ${SKa.cls}" style="${SKa.style}" data-active="${a.dieId}" title="Lv.${d ? d.level : ''} ${d ? h(d.name) : ''} · clic para agotar y enviar a enfriamiento">
+      return `<div class="die-slot ${SKa.cls}" style="${SKa.style}" data-active="${a.dieId}" title="Lv.${d ? d.level : ''} ${d ? h(B.tr(d.name)) : ''} · clic para agotar y enviar a enfriamiento">
         <span class="lv">${d ? d.level : ''}</span>${faceHtml}<span class="x">✕</span></div>`;
     }).join('');
     const empty = Array.from({ length: Math.max(0, B.ACTIVE_MAX - S.active.length) }, () => `<div class="die-slot empty"></div>`).join('');
@@ -1141,7 +1141,7 @@ const MAT = (() => {
     const cls = B.buildClass(b);
     const race = B.buildRace(b);
     const ca = B.classAbilities(cls, S.classMode);
-    const raceAb = race ? [race.ability, race.ability2].filter(Boolean).map(B.splitNamed) : [];
+    const raceAb = race ? [race.ability, race.ability2].filter(Boolean).map((x) => B.splitNamed(B.tr(x))) : [];
     const ready = S.items.filter((i) => i.active && !i.discarded);
     const pack = S.items.filter((i) => !i.active && !i.discarded);
     const selDie = sel ? S.dice.find((d) => d.row === sel.row && d.col === sel.col) : null;
@@ -1153,7 +1153,7 @@ const MAT = (() => {
       <h3>Acciones del dado</h3>
       ${selDie ? `<div class="row" style="gap:10px;margin-bottom:10px">
           ${selSk && selSk.faces && selSk.faces[0] ? `<div class="die-face ${B.dieSkin(selSk.line).cls}" style="${B.dieSkin(selSk.line).style}"><img src="${B.iconUrl(selSk.faces[0].icon) || ''}" alt=""></div>` : ''}
-          <div><b>Lv.${selDie.level} ${h(selDie.name)}</b><div class="tiny muted">${h(selSk ? selSk.line : '')} · ${selState === 'available' ? 'disponible' : selState === 'cooldown' ? 'en enfriamiento' : selState === 'active' ? 'en slot activo' : 'drenado'}</div></div>
+          <div><b>Lv.${selDie.level} ${h(B.tr(selDie.name))}</b><div class="tiny muted">${h(selSk ? B.tr(selSk.line) : '')} · ${selState === 'available' ? 'disponible' : selState === 'cooldown' ? 'en enfriamiento' : selState === 'active' ? 'en slot activo' : 'drenado'}</div></div>
         </div>
         <div class="row">
           <button class="btn sm" data-act="exhaust" ${selState === 'available' ? '' : 'disabled'}>Agotar → enfriamiento</button>
@@ -1163,12 +1163,12 @@ const MAT = (() => {
           <button class="btn sm danger" data-act="drain" ${selState === 'available' ? '' : 'disabled'}>Drenar (batalla)</button>
           <button class="btn sm ghost" data-act="viewDie">Ver caras</button>
         </div>
-        ${selSk ? `<div class="tiny" style="margin-top:10px;color:#c6cbd5">${(selSk.ability || []).map((a) => (a.ability && a.ability.type ? `<span class="badge-type t-${a.ability.type === 'Active Slot' ? 'active' : a.ability.type === 'Drained' ? 'drained' : 'instant'}">${h(a.ability.type)}</span> ` : '') + h(B.cleanText(a.ability && a.ability.description))).join('<br>')}</div>` : ''}
+        ${selSk ? `<div class="tiny" style="margin-top:10px;color:#c6cbd5">${(selSk.ability || []).map((a) => (a.ability && a.ability.type ? `<span class="badge-type t-${a.ability.type === 'Active Slot' ? 'active' : a.ability.type === 'Drained' ? 'drained' : 'instant'}">${h(B.tr(a.ability.type))}</span> ` : '') + h(B.cleanText(B.tr(a.ability && a.ability.description)))).join('<br>')}</div>` : ''}
       ` : `<p class="small muted" style="margin:0">Selecciona un dado en el mat para agotarlo, ponerlo en un slot activo, recuperarlo o drenarlo.</p>`}
     </div>
 
     <div class="panel">
-      <h3>Clase · ${h(cls ? cls.name : '—')}</h3>
+      <h3>Clase · ${h(cls ? B.tr(cls.name) : '—')}</h3>
       <div class="row" style="margin-bottom:8px">
         <div class="seg" style="display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden">
           <button class="btn sm ghost" data-mode="novice" style="${S.classMode === 'novice' ? 'background:rgba(216,176,106,.16);color:var(--gold2)' : ''}">Novato</button>
@@ -1179,7 +1179,7 @@ const MAT = (() => {
       ${S.classMode === 'novice' && ca.upgrade ? `<div class="ascensor"><div class="an"><b>Ascenso a Maestro</b></div><p>${B.richText(ca.upgrade).replace(/\n/g, '<br>')}</p></div>` : ''}
       <div class="ability-list" style="margin-top:8px">
         ${ca.abilities.map((a, i) => `<div class="ability">
-          <div class="an rev"><span class="ten">${a.cost != null ? `${a.cost} tenacidad` : 'coste variable'}</span><b>${h(a.name)}</b></div>
+          <div class="an rev"><span class="ten">${a.cost != null ? `${a.cost} tenacidad` : 'coste variable'}</span><b>${h(B.tr(a.name))}</b></div>
           <p>${a.text}</p>
           <div class="row" style="margin-top:6px">
             <button class="btn sm" data-useability="${i}" ${a.cost == null || S.tenacity >= a.cost ? '' : 'disabled'}>${a.cost != null ? `Usar (gasta ${a.cost})` : 'Usar (coste = nivel del dado)'}</button>
@@ -1190,7 +1190,7 @@ const MAT = (() => {
     </div>
 
     <div class="panel">
-      <h3>Raza · ${h(race ? race.name : '—')}</h3>
+      <h3>Raza · ${h(race ? B.tr(race.name) : '—')}</h3>
       <div class="ability-list">
         ${raceAb.map((a, i) => `<div class="ability"><div class="an"><b>${h(a.name || 'Innata')}</b>${a.name ? `<button class="btn sm ghost" data-applyrace="${i}" title="Anotar en el registro">Usar</button>` : ''}</div><p>${a.text}</p></div>`).join('')}
       </div>
@@ -1214,9 +1214,9 @@ const MAT = (() => {
 
   function itemRow(i) {
     return `<div class="item-card ${i.rarity === 'Legendary' ? 'legendary' : ''}" style="${i.expended ? 'opacity:.6' : ''}">
-      <div class="ih"><b>${B.ITEM_TYPE_ICON[i.type] ? `<img class="typeicon" src="${B.iconUrl(B.ITEM_TYPE_ICON[i.type]) || ''}" alt="">` : ''}${h(i.name)}</b><span class="tagline">${h(B.ITEM_TYPE_ES[i.type] || i.type)}${i.expended ? ' · gastado' : ''}</span></div>
-      <p>${h(B.cleanText(i.effect)).replace(/\n/g, '<br>')}</p>
-      ${i.overtax_effect ? `<div class="ot"><b>Sobrecarga:</b> ${h(B.cleanText(i.overtax_effect))}</div>` : ''}
+      <div class="ih"><b>${B.ITEM_TYPE_ICON[i.type] ? `<img class="typeicon" src="${B.iconUrl(B.ITEM_TYPE_ICON[i.type]) || ''}" alt="">` : ''}${h(B.tr(i.name))}</b><span class="tagline">${h(B.ITEM_TYPE_ES[i.type] || i.type)}${i.expended ? ' · gastado' : ''}</span></div>
+      <p>${h(B.cleanText(B.tr(i.effect))).replace(/\n/g, '<br>')}</p>
+      ${i.overtax_effect ? `<div class="ot"><b>Sobrecarga:</b> ${h(B.cleanText(B.tr(i.overtax_effect)))}</div>` : ''}
       ${i.type === 'Pet' && i.pet_charges ? `<p class="tiny" style="margin-top:6px">HP de la mascota: ${i.petHp || 0}/${i.pet_charges}</p>` : ''}
       <div class="row" style="margin-top:7px">
         <button class="btn sm" data-item-ready="${h(i.slug)}">${i.active ? 'A mochila' : 'A slot listo'}</button>
@@ -1250,7 +1250,7 @@ const MAT = (() => {
           <div>
             <h2 style="margin:0">${h(S.name)}</h2>
             ${(() => { const bb = (B.D.characters || []).find((x) => x.id === S.buildId); return bb && VIEWS.targetChipHtml ? VIEWS.targetChipHtml(bb, true) : ''; })()}
-            <p class="muted small" style="margin:0">${h(race ? race.name : '')} · ${h(cls ? cls.name : '')} · ${h(S.classMode === 'master' ? 'Maestro' : 'Novato')}</p>
+            <p class="muted small" style="margin:0">${h(race ? B.tr(race.name) : '')} · ${h(cls ? B.tr(cls.name) : '')} · ${h(S.classMode === 'master' ? 'Maestro' : 'Novato')}</p>
           </div>
         </div>
         <div class="grow"></div>
@@ -1342,7 +1342,7 @@ const MAT = (() => {
                   <button class="btn sm" data-fatigue="over"><img class="btnicon" src="${B.iconUrl(B.FATIGUE.over.icon) || ''}" alt="">Sobre-fatiga</button>
                   <select id="statusSel" class="btn sm" style="padding:5px 8px">
                     <option value="">+ Dado de estado…</option>
-                    ${B.STATUSES.map((s) => `<option value="${h(s.name)}">${h(s.name)}</option>`).join('')}
+                    ${B.STATUSES.map((s) => `<option value="${h(s.name)}">${h(B.tr(s.name))}</option>`).join('')}
                   </select>
                   <button class="btn sm ghost" data-recoverall>Recuperar todo</button>
                 </div>
@@ -1480,7 +1480,7 @@ const MAT = (() => {
     v.querySelectorAll('[data-applyrace]').forEach((n) => n.addEventListener('click', () => {
       const b = (B.D.characters || []).find((x) => x.id === S.buildId);
       const r = b ? B.buildRace(b) : null;
-      const ab = r ? [r.ability, r.ability2].filter(Boolean).map(B.splitNamed)[+n.dataset.applyrace] : null;
+      const ab = r ? [r.ability, r.ability2].filter(Boolean).map((x) => B.splitNamed(B.tr(x)))[+n.dataset.applyrace] : null;
       log(`Habilidad de raza usada: ${ab ? (ab.name || 'innata') : ''}`);
       persist(); render();
     }));

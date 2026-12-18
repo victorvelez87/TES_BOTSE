@@ -1,7 +1,7 @@
 /* Service Worker de BOTSE · Builds y Mesa
    Estrategia: red primero con respaldo en caché (para que las actualizaciones del
    repositorio lleguen solas) y precarga de los archivos base para uso sin conexión. */
-const VERSION = 'botse-v4-i18n';
+const VERSION = 'botse-v5-i18n-es';
 const CORE = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const CORE = [
   './data.js',
   './rules.js',
   './media.js',
+  './i18n-es.js',
   './i18n.js',
   './core.js',
   './views.js',

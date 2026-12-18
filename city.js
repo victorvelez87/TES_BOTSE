@@ -165,7 +165,7 @@ const CITY = (() => {
         </div>
         <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
           ${lines.length ? lines.map((l) => `<div class="sc" style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:180px">
-            <div class="row" style="justify-content:space-between"><b>${h(l.name)}</b><span class="chip">${h(l.type)}</span></div>
+            <div class="row" style="justify-content:space-between"><b>${h(B.tr(l.name))}</b><span class="chip">${h(B.tr(l.type))}</span></div>
             <div class="tiny muted">${h(l.stat || '')} · ${h(l.battleForm || 'sin forma')}</div>
             <button class="btn sm" data-trainline="${h(l.name)}" ${actionsLeft() ? '' : 'disabled'}>Entrenar (1 acción)</button>
           </div>`).join('') : '<p class="small muted" style="margin:0">No hay líneas reveladas. Pulsa «Sacar del pool».</p>'}
@@ -209,7 +209,7 @@ const CITY = (() => {
     let extra = '';
     if (k === 'shop') {
       const items = (B.D.items || []).slice(0, 12);
-      extra = `<div class="row" style="gap:6px;flex-wrap:wrap">${items.map((i) => `<span class="chip">${h(i.name)} · ${h(i.rarity || '')}</span>`).join('')}</div>`;
+      extra = `<div class="row" style="gap:6px;flex-wrap:wrap">${items.map((i) => `<span class="chip">${h(B.tr(i.name))} · ${h(B.tr(i.rarity) || '')}</span>`).join('')}</div>`;
     } else if (k === 'board') {
       const qs = (B.D.side_quests || []).slice(0, 8);
       extra = `<div class="row" style="gap:6px;flex-wrap:wrap">${qs.map((q) => `<span class="chip">${h(q.name || q.title || 'Misión')}</span>`).join('') || '<span class="small muted">Sin misiones en los datos.</span>'}</div>`;
