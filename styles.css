@@ -41,6 +41,9 @@ a{color:var(--gold2)}
 }
 .tabs button:hover{color:var(--txt);background:rgba(255,255,255,.04)}
 .tabs button.active{color:#15130e;background:linear-gradient(180deg,var(--gold2),var(--gold));border-color:#a9843f;font-weight:600}
+.language-switch{margin-left:auto;display:flex;gap:3px;border:1px solid var(--line2);border-radius:9px;padding:3px;background:rgba(11,13,18,.72)}
+.language-switch button{border:0;border-radius:6px;background:transparent;color:var(--dim);font-size:11px;font-weight:800;padding:5px 8px;cursor:pointer}
+.language-switch button.active{background:var(--gold);color:#17140d}
 
 main#view{padding:22px;max-width:1560px;margin:0 auto}
 

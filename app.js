@@ -7,6 +7,7 @@ function setTab(tab) {
   CURRENT_TAB = tab;
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('active', b.dataset.view === tab));
   renderTab();
+  requestAnimationFrame(() => I18N.apply(document));
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -33,6 +34,12 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  I18N.init();
+  document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
+    I18N.setLanguage(b.dataset.lang);
+    renderTab();
+    requestAnimationFrame(() => I18N.apply(document));
+  }));
   // chip del valor objetivo: clic para editarlo
   document.addEventListener('click', (e) => {
     const chip = e.target.closest('[data-target-chip]');
@@ -61,4 +68,5 @@ document.addEventListener('DOMContentLoaded', () => {
     if (t) setTab(t);
   } catch (e) { /* sin soporte: se queda en Builds */ }
   renderTab();
+  requestAnimationFrame(() => I18N.apply(document));
 });
