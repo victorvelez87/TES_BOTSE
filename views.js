@@ -644,7 +644,7 @@ const VIEWS = (() => {
     function paint() {
       const q = itemState.q.toLowerCase();
       const list = (B.D.items || []).filter((i) => (!itemState.type || i.type === itemState.type) && (!itemState.rarity || i.rarity === itemState.rarity) &&
-        (!q || (i.name + ' ' + i.effect + ' ' + (i.trait || '') + ' ' + B.tr(i.name) + ' ' + B.cleanText(B.tr(i.effect || ''))).toLowerCase().includes(q)));
+        (!q || (i.name + ' ' + i.effect + ' ' + (i.trait || '') + ' ' + B.tr(i.name) + ' ' + B.cleanText(B.tr(i.effect || '')) + ' ' + (B.tr(i.trait) || '')).toLowerCase().includes(q)));
       el('ibody').innerHTML = list.length ? list.map((i) => `<div class="item-card ${i.rarity === 'Legendary' ? 'legendary' : ''}">
         <div class="ih"><b>${typeIcon(i.type)}${h(B.tr(i.name))}</b><span class="tagline">${h(B.ITEM_TYPE_ES[i.type] || i.type)}${i.rarity === 'Legendary' ? ' · legendario' : ''}</span></div>
         <p>${h(B.cleanText(B.tr(i.effect))).replace(/\n/g, '<br>')}</p>
