@@ -212,12 +212,10 @@ label.field{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(
 .formbtn span{font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)}
 .formbtn.on{border-color:var(--gold);background:rgba(216,176,106,.14);box-shadow:0 0 0 2px rgba(216,176,106,.2)}
 .formbtn.on span{color:var(--gold2)}
-.matrows{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media(max-width:980px){.matrows{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.matrow-b{background:#0f1219;border:1px solid var(--line);border-radius:12px;padding:11px}
-.matrow-b .rhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.matrow-b .rhead b{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
-.matrow-b .rhead .tot{font-size:15px;font-weight:800;color:var(--gold2)}
+.matrows{display:grid;grid-template-columns:1fr;gap:7px}
+.matrow-b{display:flex;align-items:center;background:transparent;border:0;border-radius:0;padding:0}
+.matrow-b .matrow-cells{display:flex;gap:9px;align-items:center;justify-content:flex-start;flex-wrap:nowrap}
+.matrow-b .rhead{display:none}
 .cell{
   width:52px;height:52px;border-radius:10px;border:1px solid var(--line);background:#0b0e14;position:relative;
   display:flex;align-items:center;justify-content:center;cursor:pointer;transition:.13s;
@@ -359,6 +357,20 @@ img.sticon { width:14px; height:14px; vertical-align:-2px; }
 .chip.target .tedit{margin-left:6px;opacity:.75;font-size:11px}
 .chip.target:hover{border-color:var(--gold2)}
 .statstrip { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin-bottom:10px; }
+.mat-stage{display:grid;grid-template-columns:94px minmax(360px,1fr) 94px;gap:16px;align-items:center}
+.mat-stage .stat-side{display:grid;grid-template-columns:1fr;gap:7px}
+.mat-stage .stat-side .sc{min-width:0;padding:4px 5px;border-radius:8px}
+.mat-stage .stat-side .sc-h{display:flex;align-items:center;gap:3px;width:100%;font-size:13px;font-weight:900;line-height:1.05;white-space:nowrap}
+.mat-stage .stat-side .sc-h svg{display:block;width:12px;height:12px}
+.mat-stage .stat-side .sc-h .side-magicka-star{display:block;width:14px;height:14px;color:#93c5fd;flex:0 0 14px}
+.mat-stage .stat-side .sc-h .side-combat-shield{display:block;width:16px;height:16px;object-fit:contain;flex:0 0 16px}
+.mat-stage .stat-side .sc-h .side-name{min-width:0;font-size:13px}
+.mat-stage .stat-side .sc-h .side-value{display:block;margin-left:auto;font-size:14px;font-weight:900;color:inherit}
+.mat-stage .stat-side .side-stat-icon{width:22px;height:22px;flex:0 0 22px;display:flex;align-items:center;justify-content:center;position:relative}
+.mat-stage .stat-side .side-stat-icon .botse-token{position:absolute;transform:scale(.52);transform-origin:center}
+.mat-stage .stat-side .side-ref{font-size:10px;line-height:1.15;color:var(--dim2);white-space:nowrap;margin-top:4px}
+.mat-stage .stat-side .sc-v,.mat-stage .stat-side .sc-b,.mat-stage .stat-side .sc-up{display:none}
+.mat-stage .matrows{justify-self:center}
 .statstrip .sc { border:1px solid #262b36; border-radius:10px; padding:6px 9px; background:#12141a; }
 .statstrip .sc-h { display:flex; align-items:center; gap:6px; font-size:12px; color:#c6cbd5; }
 .statstrip .sc-v { font-size:20px; font-weight:800; line-height:1.1; margin:2px 0 4px; }
@@ -549,8 +561,13 @@ mark{background:#4a3a12;color:#ffd98a;border-radius:3px;padding:0 2px}
   .btn.sm{min-height:34px}
 }
 @media(max-width:760px){
+  .mat-stage{grid-template-columns:1fr 1fr;align-items:start}
+  .mat-stage .stat-side{grid-template-columns:repeat(2,minmax(0,1fr));grid-row:1}
+  .mat-stage .matrows{grid-column:1/-1;grid-row:2}
   .tracks .track.cooldown-track .slotsrow>.die-slot{flex-basis:48px;width:48px;height:48px}
   .tracks .track.cooldown-track .die-slot img{width:38px;height:38px}
+  .matrow-b{display:block;padding:0}
+  .matrow-b .matrow-cells{flex-wrap:wrap}
   .cell{width:44px;height:44px;border-radius:9px}
   .cell.die img{width:34px;height:34px}
   .die-slot{width:44px;height:44px}
@@ -1221,7 +1238,7 @@ const VIEWS = (() => {
     const icons = {
       Health: { cls: 'text-red-300', path: '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>', name: 'Salud' },
       Stamina: { cls: 'text-emerald-300', path: '<path d="M13.5 2L4 13.5h6.5L9.5 22 20 10.5h-6.5l1-8.5z"/>', name: 'Aguante' },
-      Magicka: { cls: 'text-blue-300', path: '<path d="M12 1.5l2.65 7.35L22 11.5l-7.35 2.65L12 21.5l-2.65-7.35L2 11.5l7.35-2.65L12 1.5zm6.5 14.5l1.15 2.85L22.5 20l-2.85 1.15L18.5 24l-1.15-2.85L14.5 20l2.85-1.15L18.5 16z"/>', name: 'Magia' }
+      Magicka: { cls: 'text-blue-300', path: '<path d="M12 2C13.1 7.7 16.3 10.9 22 12c-5.7 1.1-8.9 4.3-10 10-1.1-5.7-4.3-8.9-10-10 5.7-1.1 8.9-4.3 10-10z"/>', name: 'Magia' }
     };
     const icon = icons[stat];
     if (!icon) return '';
@@ -2799,11 +2816,8 @@ const MAT = (() => {
         }
         else cells += `<div class="cell empty"></div>`;
       }
-      const color = { Health: '#ef7d6b', Stamina: '#7fcb98', Magicka: '#7fa8ea', Combat: '#e4e4e4' }[tot];
       html += `<div class="matrow-b">
-        <div class="rhead"><b style="color:${color}">${tokenIcon(tot)} ${h(label || B.STAT_ES[tot])}</b><span class="tot">${isCombatRow ? combatOwned().length + '/' + combatDiceOf().length : st[tot.toLowerCase()]}</span></div>
-        <div class="row" style="gap:5px;flex-wrap:wrap">${cells}</div>
-        <div class="tiny muted" style="margin-top:6px">${lineR ? 'línea: ' + h(lineR) : ''}</div>
+        <div class="matrow-cells">${cells}</div>
       </div>`;
     }
     return html;
@@ -2827,7 +2841,7 @@ const MAT = (() => {
     const icons = {
       Health: { cls: 'text-red-300', path: '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>', name: 'Salud' },
       Stamina: { cls: 'text-emerald-300', path: '<path d="M13.5 2L4 13.5h6.5L9.5 22 20 10.5h-6.5l1-8.5z"/>', name: 'Aguante' },
-      Magicka: { cls: 'text-blue-300', path: '<path d="M12 1.5l2.65 7.35L22 11.5l-7.35 2.65L12 21.5l-2.65-7.35L2 11.5l7.35-2.65L12 1.5zm6.5 14.5l1.15 2.85L22.5 20l-2.85 1.15L18.5 24l-1.15-2.85L14.5 20l2.85-1.15L18.5 16z"/>', name: 'Magia' }
+      Magicka: { cls: 'text-blue-300', path: '<path d="M12 2C13.1 7.7 16.3 10.9 22 12c-5.7 1.1-8.9 4.3-10 10-1.1-5.7-4.3-8.9-10-10 5.7-1.1 8.9-4.3 10-10z"/>', name: 'Magia' }
     };
     const icon = icons[stat];
     if (!icon) return tokenIcon(stat);
@@ -3265,19 +3279,22 @@ const MAT = (() => {
             <div class="forms">${formHtml()}</div>
 
             <div class="divider"></div>
-            <div class="statstrip">
-              ${(ranges => B.ROW_STATS.map((st) => {
+            <div class="mat-stage">
+              ${(ranges => [B.ROW_STATS[0], B.ROW_STATS[1]].map((st) => {
                 const R = ranges[st];
-                const pct = R.max > R.init ? Math.round(((R.now - R.init) / (R.max - R.init)) * 100) : 100;
-                return `<div class="sc ${B.STAT_COLOR[st]}">
-                  <div class="sc-h">${tokenIcon(st)}<span>${h(B.STAT_ES[st])}</span></div>
-                  <div class="sc-v">${R.now}<span class="tiny muted"> / ${R.max}</span>${R.now > R.init ? `<span class="sc-up" title="Tokens +1 ${h(B.STAT_ES[st])} entrenados sobre la raza">+${R.now - R.init}</span>` : ''}</div>
-                  <div class="sc-b"><div style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>
-                  <div class="tiny muted">raza ${R.init} · objetivo ${R.max}</div>
-                </div>`;
-              }).join(''))(paramRange())}
+                return `<div class="sc ${B.STAT_COLOR[st]}"><div class="sc-h">${tokenIcon(st)}<span class="side-name">${h(B.STAT_ES[st])}</span><b class="side-value">${R.now}</b></div><div class="side-ref">raza ${R.init} · objetivo ${R.max}</div></div>`;
+              }).join(''))(paramRange()).replace(/^/, '<div class="stat-side">').replace(/$/, '</div>')}
+              <div class="matrows">${renderMatGrid()}</div>
+              ${(ranges => [B.ROW_STATS[2], B.ROW_STATS[3]].map((st) => {
+                const R = ranges[st];
+                const sideIcon = st === 'Magicka'
+                  ? '<svg class="side-magicka-star" viewBox="0 0 24 24" fill="currentColor" aria-label="Magia"><path d="M12 2C13.1 7.7 16.3 10.9 22 12c-5.7 1.1-8.9 4.3-10 10-1.1-5.7-4.3-8.9-10-10 5.7-1.1 8.9-4.3 10-10z"/></svg>'
+                  : st === 'Combat'
+                    ? '<img class="side-combat-shield" src="./icons/skills/one-hand-and-shield/defensive-posture-icon.png" alt="Combate">'
+                    : tokenIcon(st);
+                return `<div class="sc ${B.STAT_COLOR[st]}"><div class="sc-h">${sideIcon}<span class="side-name">${h(B.STAT_ES[st])}</span><b class="side-value">${R.now}</b></div><div class="side-ref">raza ${R.init} · objetivo ${R.max}</div></div>`;
+              }).join(''))(paramRange()).replace(/^/, '<div class="stat-side">').replace(/$/, '</div>')}
             </div>
-            <div class="matrows">${renderMatGrid()}</div>
             ${dmgCalcHtml()}
             <div class="panel" style="margin-top:14px">
               <h3>Descripción de los dados seleccionados</h3>
