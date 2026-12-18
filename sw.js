@@ -37,16 +37,16 @@ self.addEventListener('install', (e) => {
   })());
 });
 
-// Los iconos y medios se precargan aparte (a petición de la página) para no retrasar la activación.
+// Los iconos y medios se precargan tras la activación (y a petición de la página) para no retrasarla.
+async function precacheAssets() {
+  const c = await caches.open(VERSION);
+  for (const u of self.OFFLINE_ASSETS || []) {
+    if (await c.match(u, { ignoreSearch: true })) continue;
+    await c.add(new Request(u, { cache: 'reload' })).catch(() => null);
+  }
+}
 self.addEventListener('message', (e) => {
-  if (e.data !== 'precache-assets') return;
-  e.waitUntil((async () => {
-    const c = await caches.open(VERSION);
-    for (const u of self.OFFLINE_ASSETS || []) {
-      if (await c.match(u, { ignoreSearch: true })) continue;
-      await c.add(new Request(u, { cache: 'reload' })).catch(() => null);
-    }
-  })());
+  if (e.data === 'precache-assets') e.waitUntil(precacheAssets());
 });
 
 self.addEventListener('activate', (e) => {
@@ -54,6 +54,8 @@ self.addEventListener('activate', (e) => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k)));
     await self.clients.claim();
+    // sin await: la precarga no retrasa la activación; la página la vuelve a pedir si se interrumpe
+    precacheAssets().catch(() => null);
   })());
 });
 
@@ -65,7 +67,8 @@ self.addEventListener('fetch', (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
     try {
-      const fresh = await fetch(req);
+      // revalida para no servir JS antiguo de la caché HTTP (las navegaciones no admiten opciones)
+      const fresh = await (req.mode === 'navigate' ? fetch(req) : fetch(req, { cache: 'no-cache' }));
       if (fresh && fresh.ok) cache.put(req, fresh.clone());
       return fresh;
     } catch (err) {
