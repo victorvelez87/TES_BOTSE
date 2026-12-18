@@ -1,11 +1,20 @@
 /* Service Worker de BOTSE · Builds y Mesa
    Estrategia: red primero con respaldo en caché (para que las actualizaciones del
    repositorio lleguen solas) y precarga de los archivos base para uso sin conexión. */
-const VERSION = 'botse-v1';
+const VERSION = 'botse-v3-icons-ui';
 const CORE = [
   './',
   './index.html',
+  './styles.css',
   './data.js',
+  './rules.js',
+  './media.js',
+  './core.js',
+  './views.js',
+  './mat.js',
+  './city.js',
+  './app.js',
+  './campaigns.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
