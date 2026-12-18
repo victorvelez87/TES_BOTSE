@@ -32,8 +32,20 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
     // si algún archivo falla no se rompe la instalación
-    await Promise.all([...CORE, ...(self.OFFLINE_ASSETS || [])].map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => null)));
+    await Promise.all(CORE.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => null)));
     self.skipWaiting();
+  })());
+});
+
+// Los iconos y medios se precargan aparte (a petición de la página) para no retrasar la activación.
+self.addEventListener('message', (e) => {
+  if (e.data !== 'precache-assets') return;
+  e.waitUntil((async () => {
+    const c = await caches.open(VERSION);
+    for (const u of self.OFFLINE_ASSETS || []) {
+      if (await c.match(u, { ignoreSearch: true })) continue;
+      await c.add(new Request(u, { cache: 'reload' })).catch(() => null);
+    }
   })());
 });
 

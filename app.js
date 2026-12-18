@@ -30,6 +30,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { scope: './' })
       .catch((e) => console.warn('Service worker no registrado:', e && e.message));
+    navigator.serviceWorker.ready.then((r) => r.active && r.active.postMessage('precache-assets'));
   });
 }
 
