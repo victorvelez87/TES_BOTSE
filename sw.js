@@ -1,7 +1,8 @@
 /* Service Worker de BOTSE · Builds y Mesa
    Estrategia: red primero con respaldo en caché (para que las actualizaciones del
    repositorio lleguen solas) y precarga de los archivos base para uso sin conexión. */
-const VERSION = 'botse-v5-i18n-es';
+importScripts('./offline-assets.js');
+const VERSION = 'botse-v6-offline';
 const CORE = [
   './',
   './index.html',
@@ -17,6 +18,7 @@ const CORE = [
   './city.js',
   './app.js',
   './campaigns.js',
+  './offline-assets.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -30,7 +32,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
     // si algún archivo falla no se rompe la instalación
-    await Promise.all(CORE.map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => null)));
+    await Promise.all([...CORE, ...(self.OFFLINE_ASSETS || [])].map((u) => c.add(new Request(u, { cache: 'reload' })).catch(() => null)));
     self.skipWaiting();
   })());
 });
