@@ -281,9 +281,17 @@ const BOTSE = (() => {
   }
 
   /* ---------- entrenamiento de dados (coste en XP) ---------- */
-  /** Coste de entrenar un dado hasta cierto nivel: nivel 1 = 1, 2 = 2, 3 = 4, 4 = 6 */
-  const TRAIN_COST = { 1: 1, 2: 2, 3: 4, 4: 6 };
-  const trainCost = (level) => TRAIN_COST[level] || (level * 2);
+  /** Coste de entrenamiento según el reglamento y el tapete: lo marca la COLUMNA que ocupa
+   *  la mejora en su fila, contando desde el marcador de la línea o atributo.
+   *  1.ª y 2.ª vez = 1 PE · 3.ª y 4.ª = 2 PE · 5.ª y 6.ª = 3 PE (mismo atributo o misma línea).
+   *  Vale igual para Salud, Aguante, Magia, Combate y cualquier línea de habilidad. */
+  const TRAIN_STEP_COST = [1, 1, 2, 2, 3, 3];
+  const trainStepCost = (k) => (k < 1 ? 0 : (TRAIN_STEP_COST[k - 1] || 3));
+  /** Coste total de las k primeras mejoras de una misma fila */
+  const trainCostUpTo = (k) => { let t = 0; for (let i = 1; i <= k; i++) t += trainStepCost(i); return t; };
+  // Compatibilidad: el coste ya no depende del nivel del dado.
+  const TRAIN_COST = TRAIN_STEP_COST;
+  const trainCost = (k) => trainStepCost(k);
   /** Dados de una línea de habilidad ordenados por nivel (1..4) */
   function lineDice(lineName) {
     return (skillsByLine[lineName] || []).map((s) => ({ level: s.level, name: s.name, skill: s }));
@@ -402,7 +410,7 @@ const BOTSE = (() => {
     COOLDOWN_MAX, ACTIVE_MAX, TENACITY_MAX, ROW_STATS,
     cleanText, splitNamed, esc, richText, tr, iconInline,
     parseCell, cellText, normalizeMat, matStats, matSkillLines, matTokens, matDice, findSkill, skillForCell,
-    TRAIN_COST, trainCost, lineDice, combatSlots,
+    TRAIN_COST, trainCost, TRAIN_STEP_COST, trainStepCost, trainCostUpTo, lineDice, combatSlots,
     buildStats, buildLines, buildClassName, buildClass, buildRace, buildConstellation,
     classAbilities, store, KEY
   };

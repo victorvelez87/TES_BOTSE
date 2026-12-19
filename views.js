@@ -370,7 +370,7 @@ const VIEWS = (() => {
 
       ${B.combatSlots(mat) ? `<div class="panel">
         <h3>Dados de Combate</h3>
-        <p class="muted small" style="margin:0 0 8px">La línea Combat del mat: ${B.combatSlots(mat)} huecos «+1 Combat». Se entrenan por nivel (1/2/4/6 XP).</p>
+        <p class="muted small" style="margin:0 0 8px">La línea Combat del mat: ${B.combatSlots(mat)} huecos «+1 Combat». Cada mejora de la fila cuesta lo que marca su columna: 1, 1, 2, 2, 3, 3 PE por orden.</p>
         ${combatDiceDescHtml()}
       </div>` : ''}
 
@@ -450,7 +450,7 @@ const VIEWS = (() => {
         <div class="row" style="justify-content:space-between"><h3>Dado de Combate <span class="tagline">línea Combat · Lv.1</span></h3>
         <button class="btn sm" data-close>✕</button></div>
         <div class="ability-list">
-          <p class="muted small" style="margin:0 0 6px">Los dados de Combate no son un atributo: son los dados de la línea de habilidad <b>Combat</b>. Cada hueco «+1 Combate» del mat entrena un dado más (Lv.1 = 1 XP · Lv.2 = 2 XP · Lv.3 = 4 XP · Lv.4 = 6 XP). La línea Combat no se puede desentrenar, pero sus dados sí pueden desentrenarse en la Fase de Recompensa.</p>
+          <p class="muted small" style="margin:0 0 6px">Los dados de Combate no son un atributo: son los dados de la línea de habilidad <b>Combat</b>. Cada hueco «+1 Combate» del mat entrena un dado más. Como en el resto de filas, el coste lo marca la columna: <b>1.ª y 2.ª mejora = 1 PE · 3.ª y 4.ª = 2 PE · 5.ª y 6.ª = 3 PE</b> (los dados que da la raza no se pagan). La línea Combat no se puede desentrenar, pero sus dados sí pueden desentrenarse en la Fase de Recompensa.</p>
           ${combatDiceDescHtml()}
           ${off ? diceDetailHtml(off) : ''}
         </div>

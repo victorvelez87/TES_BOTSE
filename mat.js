@@ -141,14 +141,41 @@ const MAT = (() => {
   const combatOwned = () => combatDiceOf().filter((d) => d.owned);
   const dieInActive = (id) => S.active.some((a) => a.dieId === id);
   const dieState = (d) => d.drained ? 'drained' : dieInActive(d.id) ? 'active' : dieInCooldown(d.id) ? 'cooldown' : 'available';
-  /** Subir un dado de combate al siguiente nivel: cuesta el coste de ese nivel */
+  /* ---- Coste de entrenamiento por orden dentro del mismo atributo o línea ----
+     1.ª y 2.ª mejora = 1 PE · 3.ª y 4.ª = 2 PE · 5.ª y 6.ª = 3 PE */
+  const lineOfDie = (d) => { const sk = B.findSkill(d.name, d.level); return (sk && sk.line) || d.name; };
+  /** Mejoras de Combate compradas (los dados de la raza vienen gratis y no cuentan) */
+  function combatSteps() {
+    return combatDiceOf().reduce((n, d) => n + (!d.owned ? 0 : (d.fromRace ? d.level - 1 : d.level)), 0);
+  }
+  /** Dados entrenados de una línea */
+  const lineSteps = (line) => S.dice.filter((d) => d.owned && lineOfDie(d) === line).length;
+  /** Coste de la SIGUIENTE mejora del grupo y reembolso de la última */
+  const nextCost = (steps) => B.trainStepCost(steps + 1);
+  const lastRefund = (steps) => B.trainStepCost(steps);
+  const dieNextCost = (d) => nextCost(lineSteps(lineOfDie(d)));
+  const dieRefund = (d) => lastRefund(lineSteps(lineOfDie(d)));
+  const combatNextCost = () => nextCost(combatSteps());
+  const combatRefund = () => lastRefund(combatSteps());
+  const tokenNextCost = (stat) => nextCost(tokensOf(stat));
+  const tokenRefund = (stat) => lastRefund(tokensOf(stat));
+  /** PE que devuelve desentrenar un dado de combate (sus mejoras, desde la última comprada) */
+  function combatUntrainValue(d) {
+    if (!d || !d.owned || d.fromRace) return 0;
+    const total = combatSteps();
+    let back = 0;
+    for (let i = 0; i < d.level; i++) back += B.trainStepCost(total - i);
+    return back;
+  }
+
+  /** Subir un dado de combate al siguiente nivel: cuesta lo que marque la siguiente mejora de Combate */
   function trainCombat(id) {
     const d = combatDiceOf().find((x) => x.id === id);
     if (!d) return;
     const top = d.target || 1;
     if (d.level >= top && d.owned) { toast(`Este dado de combate ya está al máximo que permite la build (Lv.${top})`); return; }
     const next = d.owned ? d.level + 1 : 1;
-    const cost = B.trainCost(next);
+    const cost = combatNextCost();
     if (S.xp < cost) { toast(`Necesitas ${cost} XP`); return; }
     S.xp -= cost; d.owned = true; d.level = next;
     log(`Dado de combate ${d.id.replace('cx', '#')} → Lv.${next} (−${cost} XP)`);
@@ -158,9 +185,11 @@ const MAT = (() => {
     const d = combatDiceOf().find((x) => x.id === id);
     if (!d || !d.owned) return;
     if (d.fromRace) { toast('La línea Combat no se puede desentrenar: este dado viene de la raza.'); return; }
-    S.xp += B.trainCost(d.level);
-    log(`Dado de combate ${d.id.replace('cx', '#')} desentrenado desde Lv.${d.level} (+${B.trainCost(d.level)} XP)`);
+    // se devuelven las mejoras de este dado, empezando por la última comprada de Combate
+    const back = combatUntrainValue(d);
     d.level = 1; d.owned = false;
+    S.xp += back;
+    log(`Dado de combate ${d.id.replace('cx', '#')} desentrenado (+${back} XP)`);
     persist(); render();
   }
   const fatigueCount = (kind) => S.cooldown.filter((c) => c.kind === kind).length;
@@ -299,7 +328,7 @@ const MAT = (() => {
   }
 
   /* ===================== ENTRENAMIENTO ===================== */
-  const BONUS_COST = 3;
+  // Los tokens «+1» siguen la misma tabla por fila (ya no cuestan 3 fijos).
   /** Tokens +1 que recomienda la build (del mat original) */
   /** Tokens «+1» recomendados por la build (los que el mat trae marcados + los que recomienda) */
   function recTokens() {
@@ -315,19 +344,21 @@ const MAT = (() => {
     const rec = recTokens()[stat] || 0;
     const have = tokensOf(stat);
     if (have >= rec) { toast(`La build no recomienda más ${B.STAT_ES[stat]}`); return; }
-    if (S.xp < BONUS_COST) { toast(`Necesitas ${BONUS_COST} XP`); return; }
-    S.xp -= BONUS_COST;
+    const cost = tokenNextCost(stat);
+    if (S.xp < cost) { toast(`Necesitas ${cost} XP`); return; }
+    S.xp -= cost;
     S.bonuses.find((b) => b.stat === stat).n++;
-    log(`Entrenado +1 ${B.STAT_ES[stat]} (−${BONUS_COST} XP)`);
+    log(`Entrenado +1 ${B.STAT_ES[stat]} (−${cost} XP)`);
     toast(`+1 ${B.STAT_ES[stat]} entrenado`);
     persist(); render();
   }
   function untrainToken(stat) {
     const have = tokensOf(stat);
     if (have <= 0) return;
+    const back = tokenRefund(stat);
     S.bonuses.find((b) => b.stat === stat).n--;
-    S.xp += BONUS_COST;
-    log(`Desentrenado +1 ${B.STAT_ES[stat]} (+${BONUS_COST} XP)`);
+    S.xp += back;
+    log(`Desentrenado +1 ${B.STAT_ES[stat]} (+${back} XP)`);
     persist(); render();
   }
 
@@ -338,7 +369,7 @@ const MAT = (() => {
   function trainCheck(d) {
     if (!d) return 'Ese dado no existe';
     if (d.owned) return 'Ese dado ya está entrenado';
-    const cost = B.trainCost(d.level);
+    const cost = dieNextCost(d);
     if (S.xp < cost) return `Necesitas ${cost} XP para entrenar este dado (tienes ${S.xp})`;
     if (d.drained) return 'Ese dado está drenado: solo se recupera al terminar el combate';
     if (dieInCooldown(d.id) || dieInActive(d.id)) return 'Primero recupera el dado: está agotado o en un slot activo';
@@ -353,7 +384,7 @@ const MAT = (() => {
     if (!d || d.owned) return;
     const no = trainCheck(d);
     if (no) { toast(no); return; }
-    const cost = B.trainCost(d.level);
+    const cost = dieNextCost(d);
     if (S.xp < cost) { toast(`Necesitas ${cost} XP para entrenar este dado (tienes ${S.xp})`); return; }
     S.xp -= cost;
     d.owned = true;
@@ -365,16 +396,21 @@ const MAT = (() => {
     const d = dieById(id);
     if (!d || !d.owned) return;
     if (dieState(d) !== 'available') { toast('Primero recupera el dado'); return; }
+    const back = dieRefund(d);
     d.owned = false;
-    S.xp += B.trainCost(d.level);
-    log(`Desentrenado Lv.${d.level} ${d.name} (+${B.trainCost(d.level)} XP)`);
+    S.xp += back;
+    log(`Desentrenado Lv.${d.level} ${d.name} (+${back} XP)`);
     persist(); render();
   }
   function trainAll() {
-    const pending = S.dice.filter((d) => !d.owned).sort((a, b) => B.trainCost(a.level) - B.trainCost(b.level));
     let n = 0;
-    for (const d of pending) {
-      const cost = B.trainCost(d.level);
+    // dados de habilidad: siempre la mejora más barata disponible, de nivel bajo a alto
+    for (let guard = 0; guard < 200; guard++) {
+      const cand = S.dice.filter((d) => !d.owned && !trainCheck(d))
+        .sort((a, b) => dieNextCost(a) - dieNextCost(b) || a.level - b.level || a.col - b.col);
+      if (!cand.length) break;
+      const d = cand[0];
+      const cost = dieNextCost(d);
       if (S.xp < cost) break;
       S.xp -= cost; d.owned = true; n++;
     }
@@ -385,7 +421,7 @@ const MAT = (() => {
         const top = d.target || 1;
         if (d.owned && d.level >= top) break;
         const next = d.owned ? d.level + 1 : 1;
-        const cost = B.trainCost(next);
+        const cost = combatNextCost();
         if (S.xp < cost) break;
         S.xp -= cost; d.owned = true; d.level = next; n++;
       }
@@ -393,8 +429,8 @@ const MAT = (() => {
     // tokens +1
     const rec = recTokens();
     for (const st of B.ROW_STATS) {
-      while (tokensOf(st) < (rec[st] || 0) && S.xp >= BONUS_COST) {
-        S.xp -= BONUS_COST;
+      while (tokensOf(st) < (rec[st] || 0) && S.xp >= tokenNextCost(st)) {
+        S.xp -= tokenNextCost(st);
         S.bonuses.find((b) => b.stat === st).n++;
         n++;
       }
@@ -730,7 +766,7 @@ const MAT = (() => {
     const st = dieState(d);
     const isSel = sel && sel.row === d.row && sel.col === d.col;
     const locked = !d.owned;
-    const cost = B.trainCost(d.level);
+    const cost = dieNextCost(d);
     const LC = dieLineStyle(d);
     return `<div class="cell die ${LC.cls} ${locked ? 'locked' : st} ${isSel ? 'sel' : ''} ${pick.has(d.id) ? 'picked' : ''}" style="${LC.style}"
       data-die="${d.id}" title="Lv.${d.level} ${h(B.tr(d.name))}${locked ? ' · sin entrenar (coste ' + cost + ' XP)' : ' · ' + st + ' · clic para lanzar, o usa el menú para agotarlo o llevarlo a un slot activo'}">
@@ -758,8 +794,8 @@ const MAT = (() => {
     if (!d.owned) {
       const LK = B.dieSkin('Combat Offensive');
       return `<div class="cell die combatdie ${LK.cls} locked${xtra}" style="${LK.style}" data-combatdie="${d.id}"
-        title="${h(B.tr(d.name))} ${d.id.replace('cx', '#')} · sin entrenar (coste ${B.trainCost(d.level)} XP)${note}">
-        <span class="lv">${d.level}</span>${dieIconHtml(d)}<span class="lock">🔒</span><span class="cost">${B.trainCost(d.level)}</span>
+        title="${h(B.tr(d.name))} ${d.id.replace('cx', '#')} · sin entrenar (coste ${combatNextCost()} XP)${note}">
+        <span class="lv">${d.level}</span>${dieIconHtml(d)}<span class="lock">🔒</span><span class="cost">${combatNextCost()}</span>
       </div>`;
     }
     return `<div class="cell die combatdie ${LC.cls} ${st}${xtra} ${pick.has(d.id) ? 'picked' : ''} ${ready ? 'menu' : ''}" style="${LC.style}"
@@ -911,7 +947,7 @@ const MAT = (() => {
 
       <div class="divider"></div>
       <b class="small">Parámetros y tokens +1</b>
-      <p class="tiny muted" style="margin:2px 0 8px">Cada token «+1» cuesta ${BONUS_COST} XP. La columna «recomendado» es lo que entrena la build.</p>
+      <p class="tiny muted" style="margin:2px 0 8px">Cada mejora de una misma fila cuesta lo que marca su columna en el tapete: <b>1.ª y 2.ª = 1 PE · 3.ª y 4.ª = 2 PE · 5.ª y 6.ª = 3 PE</b>. La columna «recomendado» es lo que entrena la build.</p>
       <div class="tokgrid">
         ${B.ROW_STATS.map((st) => {
           const k = st.toLowerCase();
@@ -921,14 +957,16 @@ const MAT = (() => {
           const now = baseV + have;
           const target = baseV + want;
           const full = have >= want;
+          const tc = tokenNextCost(st);
+          const tr = tokenRefund(st);
           return `<div class="tokcard ${full ? 'done' : ''}">
             <div class="th">${tokenIcon(st)}<b>${h(B.STAT_ES[st])}</b>
               <span class="chip tiny ${full ? 'ok' : ''}">${have}/${want}</span></div>
             <div class="tvals"><span>ahora <b>${now}</b></span><span class="muted">→</span><span>recomendado <b>${target}</b></span></div>
             <div class="tact">
-              <button class="btn sm" data-tokminus="${st}" ${have > 0 ? '' : 'disabled'} title="Recuperar ${BONUS_COST} XP">−</button>
-              <span class="tiny muted">${BONUS_COST} XP</span>
-              <button class="btn sm ${(!full && S.xp >= BONUS_COST) ? 'primary' : ''}" data-tokplus="${st}" ${(!full && S.xp >= BONUS_COST) ? '' : 'disabled'} title="Entrenar +1 ${h(B.STAT_ES[st])}">+</button>
+              <button class="btn sm" data-tokminus="${st}" ${have > 0 ? '' : 'disabled'} title="Recuperar ${tr} XP">−</button>
+              <span class="tiny muted" title="Coste de la siguiente mejora de esta fila">${full ? '—' : tc + ' XP'}</span>
+              <button class="btn sm ${(!full && S.xp >= tc) ? 'primary' : ''}" data-tokplus="${st}" ${(!full && S.xp >= tc) ? '' : 'disabled'} title="Entrenar +1 ${h(B.STAT_ES[st])} (${tc} XP)">+</button>
             </div>
           </div>`;
         }).join('')}
@@ -937,21 +975,22 @@ const MAT = (() => {
       <div class="divider"></div>
       <div class="row" style="justify-content:space-between"><b class="small">Dados de Combate</b>
         <span class="tiny muted">${combatDiceOf().length} huecos «+1 Combat» en el mat · entrenados ${combatOwned().length}/${combatDiceOf().length}</span></div>
-      <p class="tiny muted" style="margin:2px 0 8px">Entrenados de raza: ${(B.buildRace(build || {}) || {}).combat || 0} · coste 1/2/4/6 XP por nivel.</p>
+      <p class="tiny muted" style="margin:2px 0 8px">Entrenados de raza: ${(B.buildRace(build || {}) || {}).combat || 0} · cada mejora de Combate cuesta 1, 1, 2, 2, 3, 3 PE por orden (los dados de la raza son gratis) · siguiente: <b>${combatNextCost()} PE</b>.</p>
       ${combatDiceOf().length ? `<div class="dicegrid">
         ${combatDiceOf().map((d) => {
           const top = d.target || 1;
           const next = d.owned ? d.level + 1 : 1;
           const maxed = d.owned && d.level >= top;
-          const cost = B.trainCost(next);
+          const cost = combatNextCost();
+          const back = combatUntrainValue(d);
           return `<div class="traincard ${d.owned ? 'on' : ''}">
             <div class="tdie ${B.dieSkin(B.dieLine(d.name, d.level)).cls}" style="${B.dieSkin(B.dieLine(d.name, d.level)).style}">${dieIconHtml(d)}<span class="lv">C${d.owned ? d.level : ''}</span></div>
             <div class="tinfo"><b>${h(d.name.replace('Combat ', 'Combat · '))} ${d.id.replace('cx', '#')}</b><span class="tiny muted">${d.owned ? `entrenado · Lv.${d.level}${maxed ? ' (máx. de la build)' : ` · objetivo Lv.${top}`}` : `sin entrenar · objetivo Lv.${top}`}</span></div>
             <div class="tact">
               ${d.fromRace ? '<span class="chip tiny" title="La línea Combat no se puede desentrenar">raza</span>' : ''}
               ${maxed
-                ? `<span class="chip ok">Lv.${d.level}</span>${d.fromRace ? '' : `<button class="btn sm ghost" data-untraincombat="${d.id}" title="Desentrenar y recuperar ${B.trainCost(d.level)} XP">↺</button>`}`
-                : `<button class="btn sm ${S.xp >= cost ? 'primary' : ''}" data-traincombat="${d.id}" ${S.xp >= cost ? '' : 'disabled'} title="Subir a Lv.${next}">${d.owned ? 'Lv.' + next : ''} ${cost} XP</button>${(d.owned && !d.fromRace) ? `<button class="btn sm ghost" data-untraincombat="${d.id}" title="Desentrenar y recuperar ${B.trainCost(d.level)} XP">↺</button>` : ''}`}
+                ? `<span class="chip ok">Lv.${d.level}</span>${d.fromRace ? '' : `<button class="btn sm ghost" data-untraincombat="${d.id}" title="Desentrenar y recuperar ${back} XP">↺</button>`}`
+                : `<button class="btn sm ${S.xp >= cost ? 'primary' : ''}" data-traincombat="${d.id}" ${S.xp >= cost ? '' : 'disabled'} title="Subir a Lv.${next}">${d.owned ? 'Lv.' + next : ''} ${cost} XP</button>${(d.owned && !d.fromRace) ? `<button class="btn sm ghost" data-untraincombat="${d.id}" title="Desentrenar y recuperar ${back} XP">↺</button>` : ''}`}
             </div>
           </div>`;
         }).join('')}
@@ -959,7 +998,7 @@ const MAT = (() => {
 
       <div class="divider"></div>
       <div class="row" style="justify-content:space-between"><b class="small">Dados de habilidad</b>
-        <span class="tiny muted">Lv.1 = 1 XP · Lv.2 = 2 XP · Lv.3 = 4 XP · Lv.4 = 6 XP · entrenados ${owned}/${S.dice.length}</span></div>
+        <span class="tiny muted">por línea: 1.º y 2.º dado = 1 PE · 3.º y 4.º = 2 PE · 5.º y 6.º = 3 PE · entrenados ${owned}/${S.dice.length}</span></div>
       ${lines.map((ln) => {
         const dice = S.dice.filter((d) => {
           const sk = B.findSkill(d.name, d.level);
@@ -967,10 +1006,10 @@ const MAT = (() => {
         }).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name));
         if (!dice.length) return '';
         return `<div class="trainline">
-          <div class="tline"><b>${h(ln)}</b><span class="tiny muted">${dice.filter((d) => d.owned).length}/${dice.length}</span></div>
+          <div class="tline"><b>${h(ln)}</b><span class="tiny muted">${dice.filter((d) => d.owned).length}/${dice.length} · siguiente ${nextCost(lineSteps(ln))} PE</span></div>
           <div class="dicegrid">
             ${dice.map((d) => {
-              const cost = B.trainCost(d.level);
+              const cost = d.owned ? dieRefund(d) : dieNextCost(d);
               return `<div class="traincard ${d.owned ? 'on' : ''}">
                 <div class="tdie ${B.dieSkin(B.dieLine(d.name, d.level)).cls}" style="${B.dieSkin(B.dieLine(d.name, d.level)).style}">${dieIconHtml(d)}<span class="lv">${d.level}</span></div>
                 <div class="tinfo"><b>${h(B.tr(d.name))}</b><span class="tiny muted">Lv.${d.level}</span></div>
@@ -1412,7 +1451,7 @@ const MAT = (() => {
     v.querySelectorAll('[data-die]').forEach((n) => n.addEventListener('click', (e) => {
       const d = S.dice.find((x) => x.id === n.dataset.die);
       if (!d) return;
-      if (!d.owned) { toast(`Dado sin entrenar · ${B.trainCost(d.level)} XP para entrenarlo`); return; }
+      if (!d.owned) { toast(`Dado sin entrenar · ${dieNextCost(d)} XP para entrenarlo`); return; }
       if (e.shiftKey) { togglePick(d.id); return; }
       sel = { row: d.row, col: d.col };
       if (dieState(d) === 'available') pick.add(d.id);

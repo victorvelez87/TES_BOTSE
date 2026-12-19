@@ -2,7 +2,7 @@
    Estrategia: red primero con respaldo en caché (para que las actualizaciones del
    repositorio lleguen solas) y precarga de los archivos base para uso sin conexión. */
 importScripts('./offline-assets.js');
-const VERSION = 'botse-v6-offline';
+const VERSION = 'botse-v7-costes';
 const CORE = [
   './',
   './index.html',
